@@ -1,4 +1,4 @@
-// Compile CMU marker reconstructions into body-relative directions in SWELL coordinates.
+// Compile CMU marker reconstructions into body-relative directions in TATABEACH coordinates.
 const load=require('./capture.cjs'),fs=require('fs')
 const {Vector3:V,MathUtils:{clamp}}=require('three')
 const clips={}

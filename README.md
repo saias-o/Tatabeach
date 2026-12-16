@@ -1,14 +1,16 @@
-# SWELL · Six horizons
+# TATABEACH · Six horizons
 
-[Télécharger le jeu hors ligne](https://raw.githubusercontent.com/saias-o/Tatabeach/main/Swell.html) · [Voir le ressac à Pipeline](Apercus/Rivage-Pipeline.mp4) · [Licence GPL v3](LICENSE)
+[Télécharger le jeu hors ligne](https://raw.githubusercontent.com/saias-o/Tatabeach/main/Tatabeach.html) · [Voir le ressac à Pipeline](Apercus/Rivage-Pipeline.mp4) · [Licence GPL v3](LICENSE)
 
-Ouvrir **Swell.html** avec un navigateur compatible WebGL 2. Le jeu fonctionne hors ligne. Il contient les deux personnages, leurs planches, le décor, les shaders, le moteur Three.js, les polices et les sons synthétisés. Le bouton en forme de maillot ouvre le choix du personnage et les vues en pied, de profil et de trois quarts. Le son démarre en lançant une partie à moins de l’avoir coupé.
+![Écran d’accueil de Tatabeach](Apercus/Tatabeach.jpg)
+
+Ouvrir **Tatabeach.html** avec un navigateur compatible WebGL 2. Le jeu fonctionne hors ligne. Il contient les deux personnages, leurs planches, le décor, les shaders, le moteur Three.js, les polices et les sons synthétisés. Le bouton en forme de maillot ouvre le choix du personnage et les vues en pied, de profil et de trois quarts. Le son démarre en lançant une partie à moins de l’avoir coupé.
 
 ## Licence
 
-Le code original de SWELL est publié sous la [GNU General Public License, version 3 uniquement](LICENSE) (`GPL-3.0-only`). Le jeu est fourni sans garantie. Le [dépôt source](https://github.com/saias-o/Tatabeach) contient les scripts de compilation, les tests et les ressources nécessaires pour reconstruire le jeu.
+Le code original de TATABEACH est publié sous la [GNU General Public License, version 3 uniquement](LICENSE) (`GPL-3.0-only`). Le jeu est fourni sans garantie. Le [dépôt source](https://github.com/saias-o/Tatabeach) contient les scripts de compilation, les tests et les ressources nécessaires pour reconstruire le jeu.
 
-Les bibliothèques, polices, textures, modèles et données de mouvement de tiers conservent leurs licences et conditions respectives. Les crédits et notices figurent ci-dessous, dans `raw/` et dans le fichier autonome `Swell.html`.
+Les bibliothèques, polices, textures, modèles et données de mouvement de tiers conservent leurs licences et conditions respectives. Les crédits et notices figurent ci-dessous, dans `raw/` et dans le fichier autonome `Tatabeach.html`.
 
 ## Aventure
 
@@ -30,8 +32,6 @@ Choisir **Aventure** pour lire le prologue. **Continuer** reprend sur la plage d
 | 6 | Pipeline, Hawaï | 1 350 € | 3 |
 
 Le départ se fait avec 50 € et la Corail. Chaque vague surfée pendant au moins deux secondes rapporte 40 € en plus des primes des 21 missions. Pour surfer sans billet, choisir un spot dans la liste en haut à gauche du menu, puis cliquer sur **Surf libre**. La progression du carnet se fait en aventure.
-
-Les sauvegardes à cinq spots gardent leurs billets, leur progression, leurs planches et leur argent. Pipeline apparaît dans le carnet après Nazaré. Les toutes premières sauvegardes à deux spots sont aussi reprises, avec l’accès à Tahiti et à Lacanau si l’ancien billet avait été acheté.
 
 | Planche | Prix | Vitesse | Rame | Virage | Accroche |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -150,7 +150,7 @@ Les tests du navigateur ont besoin de Chrome. Ils écrivent des captures JPEG da
 
 ## Bibliothèques et polices
 
-Three.js est fourni sous licence MIT. Barlow Condensed et Manrope sont fournies sous licence SIL Open Font License. Les textes de licence figurent à la fin de Swell.html.
+Three.js est fourni sous licence MIT. Barlow Condensed et Manrope sont fournies sous licence SIL Open Font License. Les textes de licence figurent à la fin de Tatabeach.html.
 
 ## Ressources 3D
 
@@ -168,7 +168,7 @@ Les rochers sont les modèles CC0 [Namaqualand Boulder 03](https://polyhaven.com
 
 Les six prises de la [base de capture du Graphics Lab de Carnegie Mellon](https://mocap.cs.cmu.edu/) sont issues de la conversion BVH par Bruce Hahne, disponible dans [cmu-mocap](https://github.com/una-dinosauria/cmu-mocap). La base a reçu le soutien de NSF EIA-0196217. La revente des données de mouvement seules est interdite.
 
-| Prise | Adaptation dans SWELL |
+| Prise | Adaptation dans TATABEACH |
 | --- | --- |
 | 07_01 et 09_01 | Marche et course avec cadence liée au déplacement, main droite contrainte par la planche |
 | 125_06 | Crawl, adapté pour la nage et la rame |
@@ -181,6 +181,6 @@ Lancer `node motion-test.cjs` pour contrôler les poses de Kaï, ou ajouter `--a
 
 ### Régénération facultative
 
-Les fichiers bruts volumineux ne sont pas requis pour compiler Swell.html. Pour les remplacer, body-pack.cjs attend dans raw les fichiers base.json, base.bin.gz, rig.json, skin.bin.gz, macros.json et macros.bin.gz issus de web/assets dans VRM Avatar Maker. pack.cjs attend les quatre GLB carlos_casual, mei_casual, leo_smart et priya_casual du dossier models dans Avatar Studio ainsi que les JPG 1K de chaque matériau dans maps, nommés suivant le format nom-diff.jpg, nom-nor_gl.jpg, nom-arm.jpg et nom-disp.jpg. Exécuter node body-pack.cjs puis node pack.cjs et npm run build.
+Les fichiers bruts volumineux ne sont pas requis pour compiler Tatabeach.html. Pour les remplacer, body-pack.cjs attend dans raw les fichiers base.json, base.bin.gz, rig.json, skin.bin.gz, macros.json et macros.bin.gz issus de web/assets dans VRM Avatar Maker. pack.cjs attend les quatre GLB carlos_casual, mei_casual, leo_smart et priya_casual du dossier models dans Avatar Studio ainsi que les JPG 1K de chaque matériau dans maps, nommés suivant le format nom-diff.jpg, nom-nor_gl.jpg, nom-arm.jpg et nom-disp.jpg. Exécuter node body-pack.cjs puis node pack.cjs et npm run build.
 
 Pour régénérer les données de mouvement, placer les six fichiers BVH cités ci-dessus dans raw avec leurs noms d'origine et lancer `node motion-pack.cjs`. Pour les rochers, placer dans raw les fichiers nom.gltf et nom.bin de chaque modèle Poly Haven avec les trois textures JPG 1K nom-diff.jpg, nom-arm.jpg et nom-nor_gl.jpg. Lancer `node stone-pack.cjs`, puis `npm run build` pour mettre à jour le HTML.

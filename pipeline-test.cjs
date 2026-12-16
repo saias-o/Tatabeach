@@ -26,7 +26,7 @@ window.inspectPoint=(x,y,z,tx,ty,tz,fov)=>{
  return [renderer.info.render.triangles,beach.triangles]
 }`
 const js=require('esbuild').buildSync({stdin:{contents:input,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text
-const html=fs.readFileSync('Swell.html','utf8').replace(/<script>[\s\S]*?<\/script>/,()=>'<script>'+js+'</script>')
+const html=fs.readFileSync('Tatabeach.html','utf8').replace(/<script>[\s\S]*?<\/script>/,()=>'<script>'+js+'</script>')
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
  try{

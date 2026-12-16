@@ -37,31 +37,14 @@ export const lessons=[
 export class Career{
  constructor(storage){
   this.store=storage
-  this.key='Swell.voyage.2'
+  this.key='Tatabeach.voyage.2'
   const zeros=()=>spots.map(()=>0)
   this.data={started:false,money:50,owned:[0],equipped:0,spot:0,access:spots.map((_,i)=>i===0),stages:zeros(),active:spots.map(()=>false),progress:zeros(),rides:0}
   try{
-   const fresh=storage.getItem(this.key),d=JSON.parse(fresh||storage.getItem('Swell.voyage.1'))
+   const d=JSON.parse(storage.getItem(this.key))
    if(!d||!Number.isInteger(d.money)||!Array.isArray(d.owned)||!boards[d.equipped]||!spots[d.spot])return
-   if(fresh&&(d.access?.length===5||d.access?.length===spots.length)){
-    // Pipeline is appended, so existing tickets and mission indices stay valid.
-    for(const k of ['access','stages','active','progress']){
-     d[k]=this.data[k].map((initial,i)=>d[k]?.[i]??initial)
-    }
+   if(['access','stages','active','progress'].every(k=>Array.isArray(d[k])&&d[k].length===spots.length)){
     Object.assign(this.data,d)
-   }
-   else if(!fresh&&d.started){
-    const target=this.data
-    for(const k of ['started','money','owned','equipped','rides'])target[k]=d[k]
-    target.access[3]=true
-    target.access[1]=!!d.unlocked
-    target.spot=d.spot===1?0:3
-    for(const [old,i] of [[0,3],[1,0]]){
-     target.stages[i]=d.stages[old]+(i===0&&(d.stages[old]||d.active[old])?1:0)
-     target.active[i]=!!d.active[old]
-     target.progress[i]=d.progress[old]
-    }
-    this.save()
    }
   }catch{}
  }

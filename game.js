@@ -43,7 +43,7 @@ const shore=coast(scene)
 const drops=droplets(scene)
 const riders=[makeSurfer(),makeSurfer(true)]
 let chosen=0
-try{chosen=localStorage.getItem('Swell.rider')==='1'?1:0}catch{}
+try{chosen=localStorage.getItem('Tatabeach.rider')==='1'?1:0}catch{}
 for(let i=0;i<2;i++){
  scene.add(riders[i].board)
  riders[i].board.visible=i===chosen
@@ -472,7 +472,7 @@ function pause(){
 }
 $('squad').onclick=()=>{saved=chosen;changeView(0);ui('closet')}
 $('next').onclick=$('prev').onclick=()=>chooseRider(1-chosen)
-$('choose').onclick=()=>{try{localStorage.setItem('Swell.rider',String(chosen))}catch{}menu()}
+$('choose').onclick=()=>{try{localStorage.setItem('Tatabeach.rider',String(chosen))}catch{}menu()}
 $('cancel').onclick=()=>{chooseRider(saved);menu()}
 $('play').onclick=start;$('pause').onclick=pause;$('back').onclick=menu
 $('go').onclick=()=>mode==='pause'?pause():start()

@@ -39,8 +39,8 @@ function surfboard(p,main,accent,dark,length){
   c.fillStyle='#fffae7';c.fillRect(0,0,512,1024)
   c.fillStyle=main
   for(let i=0;i<3;i++){c.beginPath();c.moveTo(0,135+i*42);c.lineTo(512,232+i*42);c.lineTo(512,248+i*42);c.lineTo(0,151+i*42);c.fill()}
-  c.fillStyle='#0d2533';c.font='italic 900 67px Arial';c.textAlign='center'
-  c.fillText('SWELL',256,144,191)
+  c.fillStyle='#0d2533';c.font='italic 900 49px Arial';c.textAlign='center'
+  c.fillText('TATABEACH',256,144,248)
   c.fillRect(250,254,12,402)
   for(const [x,y] of [[214,370],[242,762]]){
    const shade=c.createRadialGradient(x,y,0,x,y,116);shade.addColorStop(0,'#1f293777');shade.addColorStop(1,'#24344400');c.fillStyle=shade;c.fillRect(x-116,y-116,232,232)
@@ -81,7 +81,7 @@ function surfboard(p,main,accent,dark,length){
   c.fillStyle='#122436';c.fillRect(0,861,512,12)
   c.save();c.translate(256,276);c.scale(-1.6,1)
   c.beginPath();c.moveTo(-77,0);c.lineTo(0,-53);c.lineTo(77,0);c.lineTo(0,53);c.closePath();c.fill()
-  c.fillStyle='#fff9ea';c.textAlign='center';c.font='italic 900 29px Arial';c.fillText('SWELL',0,10)
+  c.fillStyle='#fff9ea';c.textAlign='center';c.font='italic 900 21px Arial';c.fillText('TATABEACH',0,7,111)
   c.restore()
  },512,1024)
  add(p,hull,mat(0xffffff,.34,under))

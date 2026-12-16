@@ -42,7 +42,7 @@ function physique(alt){
  g.computeVertexNormals()
  const canvas=document.createElement('canvas');canvas.width=canvas.height=256
  const c=canvas.getContext('2d');c.fillStyle='white';c.textAlign='center'
- c.font='900 italic 41px Arial';c.fillText('SWELL',128,62)
+ c.font='900 italic 35px Arial';c.fillText('TATABEACH',128,62,220)
  c.font='900 italic 156px Arial';c.fillText(alt?'17':'07',128,202)
  const logo=new T.CanvasTexture(canvas);logo.anisotropy=4
  const mat=new T.MeshStandardMaterial({roughness:.52,side:T.DoubleSide})

@@ -10,7 +10,7 @@ window.inspectVillage=(x,z,h,view=0,p=.06,r=3.9)=>{
  landFrame(0)
 }`
 const js=require('esbuild').buildSync({stdin:{contents:input,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text
-const pageHTML=fs.readFileSync("Swell.html","utf8").replace(/<script>[\s\S]*?<\/script>/,()=>'<script>'+js+'</script>')
+const pageHTML=fs.readFileSync("Tatabeach.html","utf8").replace(/<script>[\s\S]*?<\/script>/,()=>'<script>'+js+'</script>')
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
  try{

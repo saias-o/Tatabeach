@@ -29,7 +29,7 @@ const assert=require('node:assert/strict')
    ;[gl.drawElements,gl.drawArrays]=orig
   }
  })
- await page.goto(require('url').pathToFileURL(process.cwd()+'/Swell.html').href)
+ await page.goto(require('url').pathToFileURL(process.cwd()+'/Tatabeach.html').href)
  const step=(n,r=false)=>page.evaluate(([n,r])=>window.tick(n,r),[n,r])
  const snap=async name=>page.screenshot({path:name+'.jpg',quality:92,timeout:30000})
  const click=id=>page.evaluate(id=>document.getElementById(id).click(),id)
@@ -47,7 +47,7 @@ const assert=require('node:assert/strict')
   await step(17,true);await snap('naia'+v)
  }
  await click('choose')
- assert.equal(await page.evaluate(()=>localStorage.getItem('Swell.rider')),'1')
+ assert.equal(await page.evaluate(()=>localStorage.getItem('Tatabeach.rider')),'1')
  await step(26,true);await snap('second')
  await click('help');await snap('help')
  const press=key=>page.keyboard.press(key),down=key=>page.keyboard.down(key),up=key=>page.keyboard.up(key)

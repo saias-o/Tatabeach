@@ -74,18 +74,8 @@ for(let i=1;i<boards.length;i++){
  assert(c.boardAction(i)&&c.boardAction(0)&&c.boardAction(i))
  assert.equal(c.data.money,before-boards[i].price)
 }
-const legacy={started:true,money:639,owned:[0,1],equipped:1,spot:1,unlocked:true,stages:[2,1],active:[false,true],progress:[0,.75],rides:9}
-const migrated=new Career({...store,'Swell.voyage.2':null,'Swell.voyage.1':JSON.stringify(legacy)})
-assert.equal(migrated.data.money,639);assert.equal(migrated.task[1],'slide');assert.equal(migrated.value,.75)
-assert.equal(migrated.data.stages[3],2);assert(migrated.travel(3));assert.equal(migrated.data.money,639)
-const five={...c.data,spot:4}
-for(const k of ['access','stages','active','progress'])five[k]=five[k].slice(0,5)
-const six=new Career({...store,'Swell.voyage.2':JSON.stringify(five)})
-assert.equal(six.data.access[5],false)
-assert.equal(six.data.stages[5],0)
-assert.equal(six.data.money,five.money)
-assert.equal(six.data.spot,4)
-assert(six.travel(5)&&six.task[1]==='floater')
+c.save()
+assert.deepEqual(new Career(store).data,c.data)
 console.log('Campaign passed',c.data)
 
 
@@ -106,4 +96,4 @@ for(const situation of ['fall','brief','tap','safe']){
  assert.equal(!!model.done,situation==='safe')
 }
 assert(!new Session(11,undefined,0).waves.some(w=>w.tube))
-console.log('Exit, timing, wipeout and migration tests passed')
+console.log('Exit, timing, wipeout and save tests passed')
