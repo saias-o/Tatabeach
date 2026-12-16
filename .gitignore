@@ -1,0 +1,26 @@
+node_modules/
+.env
+.env.*
+*.log
+/*.zip
+/*.jpg
+/*.png
+/avatars-tree.json
+/vrm-tree.json
+/ph-list.json
+/maps/test*.webp
+
+# Local download indexes, alternate models and unused motion samples
+/raw/*.html
+/raw/cmu*
+/raw/rocks-list.json
+/raw/reef*.json
+/raw/boulder_01*
+/raw/coast_*
+/raw/rock_09*
+/raw/namaqualand*.json
+/raw/126_10.bvh
+/raw/134_02.bvh
+/raw/macros-more.bin.gz
+/raw/vrm-web/
+/raw/vrm-README.md

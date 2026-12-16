@@ -1,0 +1,93 @@
+const assert=require('node:assert/strict')
+const code=require('node:fs').readFileSync('session.js','utf8').replaceAll('export ','')
+const {Session,section,curlAt,lineup,swashAt,beachCurve,beachGrade}=require('node:vm').runInNewContext(code+'\n;({Session,section,curlAt,lineup,swashAt,beachCurve,beachGrade})')
+const samples={normal:new Map(),tube:new Map(),soup:new Map()}
+const session=new Session(71,undefined,4)
+for(let set=0;set<1500;set++){
+ for(const w of session.waves){
+  const type=w.soup?'soup':w.tube?'tube':'normal'
+  assert(w.size>=1&&w.size<=9)
+  assert(!(w.tube&&w.soup))
+  const peak=section({...w,z:lineup+1},w.center)
+  assert(Math.abs(peak.h-w.size)<1e-6)
+  if(!w.soft)samples[type].set(w.size,w)
+ }
+ session.waves=[];session.fill(27.5)
+}
+const tick=(s,steer=0,drive=0)=>s.step(1/90,{steer,drive,slide:0,brake:0})
+for(const [type,heights] of Object.entries(samples)){
+ assert.equal(heights.size,81,type)
+ for(const h of [1,2.5,5,7.5,9]){
+  const s=new Session(321,undefined,4)
+  const w=s.waves[0]={...heights.get(h),center:0,z:27.5}
+  assert.equal(curlAt(w,0),w.tube?1:0)
+  s.act('KeyR')
+  for(let i=0;i<800&&s.state!=='glide';i++)tick(s,0,1)
+  assert.equal(s.state,'glide',type+' '+h+' m')
+  for(let i=0;i<30;i++)tick(s)
+  s.act('Space')
+  for(let i=0;i<82;i++)tick(s,1)
+  for(let i=0;i<125;i++)tick(s)
+  assert.equal(s.state,'surf',type+' '+h+' m')
+  if(w.tube){
+   assert(s.inTube,type+' '+h+' m entry')
+   for(let i=0;i<1200&&!s.scoredTube;i++)tick(s)
+   assert.equal(s.scoredTube,w,type+' '+h+' m exit')
+  }
+ }
+}
+console.log('Nazaré: all 81 heights for each family, takeoffs and barrel exits passed')
+
+for(const spot of [0,3,5]){
+ const s=new Session(71,undefined,spot),groups=new Map(),heights=new Set()
+ const [first,peak]=s.waves
+ if(spot===0)assert(Math.abs(peak.size-3.23)<1e-6)
+ if(spot===3){
+  assert(first.size>=2&&first.size<=3)
+  assert(peak.tube&&Math.abs(peak.size-4.845)<1e-6)
+ }
+ if(spot===5)assert(peak.tube&&peak.size>5.4)
+ for(let i=0;i<350;i++){
+  for(const w of s.waves){
+   if(!groups.has(w.group))groups.set(w.group,[])
+   groups.get(w.group).push(w)
+   if(w.size>=2&&w.size<=3&&Number.isInteger(10*w.size))heights.add(w.size)
+   if(spot===0)assert(!w.tube&&w.size<=.76*4.73)
+   if(spot===5)assert(w.size>=2&&w.size<6.05)
+  }
+  s.waves=[];s.fill(27.5)
+ }
+ const complete=[...groups.values()].slice(0,-1)
+ const tubeRate=complete.filter(set=>set[1].tube).length/complete.length
+ if(spot===3){
+  assert.equal(heights.size,11)
+  assert(complete.every(set=>set.some(w=>w.size>=2&&w.size<=3)))
+  assert(complete.some(set=>set[1].size>5))
+ }
+ if(spot===5){
+  assert(tubeRate>.74&&tubeRate<.92)
+  assert(complete.some(set=>set.some(w=>w.soup)))
+ }
+ console.log(['Quiberon','','','Tahiti','','Pipeline'][spot],complete.length,'sets checked')
+}
+
+// Check the water/ground crossing from the last trough through the backwash.
+for(let spot=0;spot<6;spot++){
+ const s=new Session(71,undefined,spot),x=0
+ const margin=()=>s.water(x,-44)-beachGrade(spot)*(-beachCurve(x,spot))
+ const sample=t=>{
+  s.advanceWaves(t-s.t);s.t=t
+  const b=swashAt(s,x)
+  assert(b.every(Number.isFinite)&&b[1]>=b[0])
+  return {h:margin(),line:b}
+ }
+ const before=sample(18.9),surge=sample(20.64),after=sample(25.95)
+ assert(surge.h>0&&surge.h>before.h&&after.h<surge.h,spot+' shore crossing')
+ assert(surge.line[3]>.3&&after.line[1]>after.line[0],spot+' foam and wet sand')
+ const next=new Session(123,undefined,spot)
+ next.carrySea(s)
+ for(const x of [-61,0,49])for(const z of [-47,-44,-38,-30,14]){
+  assert.equal(next.water(x,z),s.water(x,z))
+ }
+}
+console.log('All six shores: run-up, foam, drainage and continuity passed')

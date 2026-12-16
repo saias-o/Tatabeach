@@ -1,0 +1,186 @@
+# SWELL · Six horizons
+
+[Télécharger le jeu hors ligne](https://raw.githubusercontent.com/saias-o/Tatabeach/main/Swell.html) · [Voir le ressac à Pipeline](Apercus/Rivage-Pipeline.mp4) · [Licence GPL v3](LICENSE)
+
+Ouvrir **Swell.html** avec un navigateur compatible WebGL 2. Le jeu fonctionne hors ligne. Il contient les deux personnages, leurs planches, le décor, les shaders, le moteur Three.js, les polices et les sons synthétisés. Le bouton en forme de maillot ouvre le choix du personnage et les vues en pied, de profil et de trois quarts. Le son démarre en lançant une partie à moins de l’avoir coupé.
+
+## Licence
+
+Le code original de SWELL est publié sous la [GNU General Public License, version 3 uniquement](LICENSE) (`GPL-3.0-only`). Le jeu est fourni sans garantie. Le [dépôt source](https://github.com/saias-o/Tatabeach) contient les scripts de compilation, les tests et les ressources nécessaires pour reconstruire le jeu.
+
+Les bibliothèques, polices, textures, modèles et données de mouvement de tiers conservent leurs licences et conditions respectives. Les crédits et notices figurent ci-dessous, dans `raw/` et dans le fichier autonome `Swell.html`.
+
+## Aventure
+
+Choisir **Aventure** pour lire le prologue. **Continuer** reprend sur la plage du dernier spot visité. Le jeu sauvegarde dans le stockage local du navigateur. Les deux personnages partagent le même carnet. Conserver le même navigateur, le même profil et le même chemin de fichier pour retrouver la progression. La navigation privée ou la suppression des données du navigateur peuvent effacer la sauvegarde.
+
+- Marcher avec **ZQSD**, **WASD** ou les flèches. Maintenir **Maj** pour courir. Bouger la souris pour orienter la caméra, sans cliquer. Elle se replace derrière toi quand tu avances. **R** fait demi-tour.
+- Appuyer sur **E** devant la cabane orange pour accepter une mission de Tane. Après avoir réalisé l’objectif, revenir voir le coach pour encaisser la prime et prendre la mission suivante. À Lacanau, les cabanes se trouvent à gauche du poste de secours quand on regarde la ville depuis la plage. À La Torche, traverse la grande plage jusqu’aux dunes. Le blockhaus à demi enfoui se trouve à gauche des cabanes, du côté de la pointe.
+- Avancer dans l’eau pour commencer à ramer. Au bord de l’eau, **E** permet de rejoindre directement le pic. Revenir vers le sable en ramant ou à la nage. **B** ramène directement sur la plage.
+- Face aux cabanes depuis la mer, Mila vend des planches à droite. À gauche, la cabane du joueur permet de retrouver les planches achetées. Une nouvelle planche est équipée dès son achat.
+- Le carnet **M** affiche le suivi des missions et les six spots. À pied, les billets débloquent les destinations dans l’ordre. Le premier spot est Quiberon. Un billet reste valable lors des trajets suivants.
+
+| Étape | Spot | Billet | Missions |
+| --- | --- | ---: | ---: |
+| 1 | Quiberon | Départ | 4 |
+| 2 | Lacanau | 580 € | 3 |
+| 3 | La Torche | 760 € | 3 |
+| 4 | Tahiti | 960 € | 5 |
+| 5 | Nazaré | 1 150 € | 3 |
+| 6 | Pipeline, Hawaï | 1 350 € | 3 |
+
+Le départ se fait avec 50 € et la Corail. Chaque vague surfée pendant au moins deux secondes rapporte 40 € en plus des primes des 21 missions. Pour surfer sans billet, choisir un spot dans la liste en haut à gauche du menu, puis cliquer sur **Surf libre**. La progression du carnet se fait en aventure.
+
+Les sauvegardes à cinq spots gardent leurs billets, leur progression, leurs planches et leur argent. Pipeline apparaît dans le carnet après Nazaré. Les toutes premières sauvegardes à deux spots sont aussi reprises, avec l’accès à Tahiti et à Lacanau si l’ancien billet avait été acheté.
+
+| Planche | Prix | Vitesse | Rame | Virage | Accroche |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Corail | Incluse | 100 % | 100 % | 100 % | 100 % |
+| Lagune | 150 € | 94 % | 116 % | 89 % | 120 % |
+| Éclair | 320 € | 112 % | 95 % | 129 % | 91 % |
+| Alizé | 480 € | 127 % | 105 % | 98 % | 109 % |
+
+## Première session
+
+La planche pointe vers le large. Pour passer la barre, ramer et plonger juste avant que la mousse arrive. Attendre une série, surveiller la partie la plus creuse et se retourner un peu avant son arrivée. Ramer vers la plage pour sentir la planche accélérer puis se lever. Prendre de l’angle pour rester sur la face. Remonter vers la crête et pivoter à la lèvre, ou passer derrière pour attendre une autre vague.
+
+| Commande | Fonction |
+| --- | --- |
+| Z / W / ↑ | Ramer, nager, charger l’avant en glisse |
+| Maj + Z | Sprinter à la rame tant que la jauge le permet |
+| Q / A / ← et D / → | Tourner |
+| S / ↓ | Freiner |
+| R | Faire demi-tour et quitter la vague si nécessaire |
+| Espace | Canard, départ debout quand la vague porte la planche, virage à la lèvre en surf, remonter à la surface (à marteler) |
+| X maintenu puis relâché | Fléchir les jambes et relancer dans la zone verte |
+| Espace en longeant la face | Floater sur la crête |
+| Maj + Espace | 360 glissé sur la face ou fin-free snap à la lèvre |
+| Z + Espace | Aérien depuis la lèvre ou au sommet d’un floater avec assez de vitesse |
+| En l’air : Q / D, S, Z, Maj | Rotation, backflip, frontflip, grab |
+| Maj + direction | Faire déraper la planche |
+| T maintenu ou bouton Toucher la vague | Effleurer la paroi dans un tube |
+| F | Nager ou reprendre la planche |
+| Souris / molette | Regarder autour de soi sans cliquer, la caméra revient seule derrière toi / zoomer |
+| V / C | Regarder derrière / recentrer tout de suite |
+| H / Échap | Masquer les aides / mettre en pause et libérer la souris |
+
+### Rame, take-off et figures
+
+Maintenir **Maj** avec **Z** fait sprinter à la rame. L’effort vide une jauge qui se recharge quand on relâche. Environ une vague sur trois, hors série d’ouverture, est une vague molle : elle ne prend la planche que si l’on arrive lancé, après une longue rame ou un sprint.
+
+Le take-off se joue au bon moment. Se lever trop tôt fait couler la planche et manquer la vague. Se lever plus d’une seconde et demie après le départ fait piquer le nez : sous l’eau, il faut marteler **Espace** pour remonter avant de manquer d’air. En aventure, la noyade ramène sur la plage auprès de Tane, et le sauvetage coûte 10 €.
+
+**Essayer un premier combo.** Prends de l’angle pour longer la face. Maintiens **X** environ une demi-seconde, puis relâche dans la zone verte. Appuie sur **Espace** pour faire un floater. Au sommet, utilise **Z + Espace** dès que l’indication apparaît pour décoller directement. Si tu préfères redescendre, attends de retrouver la face puis appuie sur **Maj + Espace** pour faire un 360 glissé.
+
+**En l’air**, maintiens **Q** ou **D** pour tourner et **Maj** pour attraper la planche. La direction de la rotation influe sur le grab. Pour un backflip, maintiens **S**. Pour un frontflip, relâche **Z** après l’impulsion puis appuie de nouveau. Anticipe la fin du tour en relâchant la commande. Aligne la planche dans le sens de ta trajectoire pour obtenir une réception parfaite, conserver de la vitesse et gagner 25 % de points supplémentaires sur la figure.
+
+**Combos.** Tu as 3,4 secondes pour enchaîner. Le décompte est suspendu pendant une figure et dans le tube. Varie les manœuvres pour monter jusqu’à **×6**. Répéter immédiatement la même famille rapporte 45 % des points sans augmenter le multiplicateur. Quand la barre se vide, le combo est validé. Une chute fait perdre le combo en cours.
+
+[Voir un floater, un 360 glissé et un Air 360 Indy à Nazaré](Apercus/Combo-Nazare.mp4) · Capture sans son sur une vague de 3,1 m.
+
+### À Quiberon et à Tahiti
+
+À Quiberon, les vagues ont perdu environ 9,5 % de leur hauteur. La plus haute de la première série mesure 3,23 m. À Tahiti, chaque série comprend au moins une vague de 2 à 3 m, tirée au hasard par pas de 10 cm. La deuxième garde sa taille habituelle et peut former un tube.
+
+### À Pipeline
+
+La plage d’ʻEhukai longe le récif sur la côte nord d’Oʻahu. Le poste de secours se trouve sur le sable à gauche des cabanes, vu depuis le pic. La deuxième vague de la série d’ouverture forme un tube. Par la suite, environ cinq séries sur six en proposent un. Les vagues mesurent environ 2 à 6 m.
+
+[Vue depuis le pic](Apercus/Pipeline-pic.jpg) · [Vue de la plage](Apercus/Pipeline-plage.jpg) · [Sous la lèvre](Apercus/Pipeline-tube.jpg)
+
+La [vue aérienne publiée par Red Bull](https://www.redbull.com/us-en/spot-check-pipeline-hawaii) et les [photos de la plage et du parc de Jordan Outside](https://www.jordanoutside.com/ehukai-beach-park-banzai-pipeline-oahu-hawaii) ont servi de références pour les couleurs du récif, le rivage, la végétation et le panneau bleu. Le décor est généré en 3D avec des distances adaptées au jeu.
+
+### À Nazaré
+
+Chaque vague reçoit une hauteur au pic de **1 à 9 m**, tirée au hasard par pas de 10 cm. Les mousses, les vagues classiques et les tubes couvrent toute la plage de hauteurs. La boussole indique le type et la hauteur au pic de la vague qui approche ou de celle que tu surfes. La hauteur locale varie entre le large, le pic, les épaules et le bord.
+
+### Au bord de l’eau
+
+Sur les six plages, les vagues terminent leur course en petits rouleaux. L’eau monte plus loin sur les plages en pente douce, puis laisse une bande de sable mouillé et des bulles en repartant. Les séries se poursuivent quand on entre dans l’eau à pied et quand on revient jusqu’au sable. Le raccourci **E** pour rejoindre le pic lance toujours une série d’ouverture.
+
+[Voir le ressac à Pipeline en vidéo](Apercus/Rivage-Pipeline.mp4) · [La Torche](Apercus/Rivage-Torche.jpg) · [Nazaré](Apercus/Rivage-Nazare.jpg) · [Quiberon](Apercus/Rivage-Quiberon.jpg) · [Lacanau](Apercus/Rivage-Lacanau.jpg) · [Tahiti](Apercus/Rivage-Tahiti.jpg)
+
+### Les vagues de mousse
+
+Environ une vague sur cinq est une vague de mousse, une sur vingt à Quiberon et environ une sur dix à Pipeline. Elle casse bien plus au large, se ferme vite sur toute sa largeur et arrive jusqu’au bord sous forme d’un rouleau d’écume. On peut la surfer, mais on va moins vite et sa poussée s’épuise au bout de quelques secondes, même si on reste dessus. La série d’ouverture n’en contient jamais.
+
+### Les tubes
+
+Dès Lacanau, la deuxième vague de la série d’ouverture forme un tube. Par la suite, seules certaines séries en contiennent un. Passe la première vague en canard, attends au pic, puis appuie sur **R** quand le message de demi-tour apparaît. Rame vers la plage, lève-toi avec **Espace**, tourne avec **Q** ou **D** environ une seconde et relâche pour suivre la face. Dès que tu passes sous la lèvre, la caméra se place automatiquement derrière toi dans le tube et regarde vers la sortie. Garder **V** enfoncé ou faire glisser la souris la libère.
+
+- **Dans le bleu** demande une seconde continue dans le tube et une sortie debout.
+- **Du bout des doigts** demande en plus un contact continu de 0,4 s avec la paroi. Garde **T** enfoncé ou maintiens le bouton affiché. Une chute avant la sortie ou juste après l’ouverture annule la tentative.
+
+Les six spots sont des interprétations des lieux réels. Les conditions sont fictives. Les vagues arrivent par séries de trois à cinq, espacées par des accalmies. La portance et la glisse sont modélisées avec des approximations pour le temps réel.
+
+## Développement
+
+Le fichier autonome est déjà compilé. Pour le reconstruire, utiliser Node.js avec npm dans le dossier du projet.
+
+```sh
+npm ci
+npm run build
+npm test
+node physics.cjs
+```
+
+- `detail.js` adapte le maillage du terrain et la densité des herbes à la distance. `pines.js` génère les pins maritimes de Nazaré à trois niveaux de détail. `node detail-test.cjs` vérifie les raccords du terrain et le masquage hors champ.
+- `node trick-test.cjs` vérifie les relances, les figures dans les deux sens, les transitions, les réceptions, les chutes et les points. `node rig-test.cjs` contrôle les articulations des deux surfeurs, les appuis et la prise de planche.
+- `rail-spray.js` anime les projections d’eau des virages, des décollages et des réceptions.
+- `node waves-test.cjs` vérifie les 81 hauteurs par famille à Nazaré et simule des départs et des sorties de tube à cinq hauteurs. Il contrôle aussi les séries à Quiberon, Tahiti et Pipeline.
+- `pipeline.js` crée les reliefs, les arbres, les maisons, le parc et le poste de secours de la North Shore. Après compilation, `node pipeline-test.cjs` teste le passage sous la lèvre et produit huit captures hors ligne.
+- `swash.js` transmet le profil du ressac de `session.js` aux shaders du sable et de l’eau. `node waves-test.cjs` contrôle la montée et le retrait sur les six plages. Après compilation, `node shore-test.cjs` capture neuf vues de contrôle dans Chrome. L’option `--movie` produit un aperçu vidéo muet de 7,5 s à Pipeline avec FFmpeg.
+- `island.js` crée les plages, les bâtiments, les décors régionaux et les collisions.
+- `village.js` génère les maisons bretonnes et leurs matériaux. `gardens.js` crée les chemins et la végétation. Lancer `node village-test.cjs` après compilation pour capturer six vues de contrôle dans Chrome. La caméra de test est réservée à cette commande.
+- `career.js` gère les objectifs, les achats, les voyages et la sauvegarde. `journal.js` affiche les dialogues et le carnet.
+- `session.js` gère les séries, la progression des vagues et les transitions entre nage, rame, départ, surf, dépassement et chute.
+- `game.js` relie la simulation, les contrôles, la caméra et les personnages.
+- `ambience.js` synthétise le vent, la houle, la glisse et les bruits d’eau.
+- `break.js` affiche les vagues et le fond sous-marin. Les fonctions de profil doivent rester synchronisées avec `session.js`.
+- `seaside.js` génère le front de mer de Lacanau. `landmarks.js` construit La Torche (pointe de granite, blockhaus, dolmen, calvaire, pentys) et Nazaré (fort São Miguel Arcanjo et son phare, promontoire du Sítio, récif et bateaux). `cliff.js` génère les deux pointes. À Nazaré, le contour de la falaise et du récif sert aussi aux collisions et à l’écume. `node nazare-test.cjs` contrôle ces collisions et enregistre huit vues du spot dans `Apercus`. `barrel.js` projette la lèvre des vagues creuses. `node barrel-test.cjs` vérifie les passages dans les deux sens et la hauteur des doigts au contact de l’eau, avec un navigateur hors ligne.
+- `ocean.js`, `coast.js`, `spray.js` et `finish.js` génèrent le décor, le ciel, les reflets et les effets.
+- `athlete.js` applique les poids de déformation des corps MakeHuman et anime les 55 os de chaque surfeur. Il calcule la position des genoux et des coudes à partir des cibles des pieds et des mains. Le néoprène est défini dans la pose de référence du maillage.
+- `actors.js` charge les têtes et cheveux Rocketbox, ainsi que les deux personnages complets des cabanes et leur animation de repos.
+- `rider.js` assemble les corps et les planches. `atmosphere.js` prépare les nuages et la brume marine.
+- `pbr.js` applique les matériaux de terrain et de construction avec des normales OpenGL, une réflexion GGX et des cartes combinant occlusion, rugosité et hauteur. Le relief utilise un léger déplacement des sommets du sol et un décalage des coordonnées de texture en fonction de la vue. Les détails s’atténuent avec la distance.
+- `node rig-test.cjs` vérifie les poids, les transformations du squelette et la hauteur des chevilles en appui sur la planche dans 90 poses par modèle.
+- `menu.html` contient l’interface. `build.cjs` produit le fichier final.
+
+Les tests du navigateur ont besoin de Chrome. Ils écrivent des captures JPEG dans le dossier courant. Le test physique simule 40 séries différentes. Le test missions.cjs vérifie les 18 objectifs avec la simulation et les achats. Le parcours de career-test.cjs valide l’interface hors ligne avec un profil Chrome isolé et crédite ce profil en cours de test pour vérifier l’achat du billet. Tests effectués sous Windows.
+
+## Bibliothèques et polices
+
+Three.js est fourni sous licence MIT. Barlow Condensed et Manrope sont fournies sous licence SIL Open Font License. Les textes de licence figurent à la fin de Swell.html.
+
+## Ressources 3D
+
+Les fichiers people.json, bodies.json, motions.json, stones.json et materials.json contiennent les ressources optimisées. Ils suffisent à la compilation avec les sources, les notices du dossier raw et les dépendances npm. Le jeu ne télécharge rien pendant la partie.
+
+Les corps proviennent de MakeHuman, données CC0 distribuées par [VRM Avatar Maker](https://github.com/ffunch/vrm-avatar-maker). Les visages et les deux PNJ sont issus de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) via [Avatar Studio](https://github.com/memoriesrohit/avatar-studio). Leurs licences MIT sont incluses. Les visages des joueurs suivent la tête du squelette et disposent d’un clignement des yeux. Les autres expressions ne sont pas incluses.
+
+Les neuf matériaux proviennent de [Poly Haven](https://polyhaven.com/license) sous CC0. Les fichiers sources sont sand_02, gravelly_sand, sparse_grass, white_plaster_rough_01, roof_slates_02, rustic_stone_wall, wood_planks_grey, [Cliff Side](https://polyhaven.com/a/cliff_side) et [Rock 06](https://polyhaven.com/a/rock_06). Lancer `node pack.cjs --cliff` puis `npm run build` pour recompiler uniquement les deux matériaux de la falaise et reconstruire le jeu.
+
+La silhouette de Nazaré s’inspire de [la vue depuis la plage](https://commons.wikimedia.org/wiki/File:Nazar%C3%A9_(25888826476).jpg), des [rochers du Forno de Orca](https://commons.wikimedia.org/wiki/File:Gruta_Forno_de_Orca_-_Praia_do_Norte_-_Nazar%C3%A9_-_Portugal_(51384955533).jpg), de [la vue aérienne du cap](https://commons.wikimedia.org/wiki/File:Farol_da_Nazar%C3%A9.jpg) et du [phare photographié par Luis Ascenso](https://commons.wikimedia.org/wiki/File:Praia_do_Norte,_Nazar%C3%A9,_Portugal_(33830450815).jpg). Ces photos servent de références visuelles. Les distances sont adaptées à l’espace de jeu.
+
+Les rochers sont les modèles CC0 [Namaqualand Boulder 03](https://polyhaven.com/a/namaqualand_boulder_03), [04](https://polyhaven.com/a/namaqualand_boulder_04) et [06](https://polyhaven.com/a/namaqualand_boulder_06) de Poly Haven. Le module stones.js sélectionne trois niveaux de détail selon la taille apparente du rocher et regroupe les copies visibles par matériau. La base s'assombrit au contact du sol et le bas des rochers près de la mer reflète davantage la lumière.
+
+### Mouvements des deux surfeurs
+
+Les six prises de la [base de capture du Graphics Lab de Carnegie Mellon](https://mocap.cs.cmu.edu/) sont issues de la conversion BVH par Bruce Hahne, disponible dans [cmu-mocap](https://github.com/una-dinosauria/cmu-mocap). La base a reçu le soutien de NSF EIA-0196217. La revente des données de mouvement seules est interdite.
+
+| Prise | Adaptation dans SWELL |
+| --- | --- |
+| 07_01 et 09_01 | Marche et course avec cadence liée au déplacement, main droite contrainte par la planche |
+| 125_06 | Crawl, adapté pour la nage et la rame |
+| 134_03 et 134_15 | Inclinaisons en virage sur skateboard, combinées aux commandes de direction |
+| 134_05 | Flexion et extension sur skateboard, adaptées à la position de surf |
+
+Les prises sont échantillonnées dans motion.js et adaptées aux proportions de chaque personnage dans athlete.js. Le placement des pieds, le take-off et les transitions sont calculés dans le jeu. Les prises de skateboard servent de base pour le buste et les bras. Les surfeurs ne reproduisent pas une capture de surf en mer.
+
+Lancer `node motion-test.cjs` pour contrôler les poses de Kaï, ou ajouter `--alt` pour Naïa. Avec FFmpeg disponible, l'option `--film` produit un aperçu vidéo en studio des animations. La vidéo est indépendante du jeu.
+
+### Régénération facultative
+
+Les fichiers bruts volumineux ne sont pas requis pour compiler Swell.html. Pour les remplacer, body-pack.cjs attend dans raw les fichiers base.json, base.bin.gz, rig.json, skin.bin.gz, macros.json et macros.bin.gz issus de web/assets dans VRM Avatar Maker. pack.cjs attend les quatre GLB carlos_casual, mei_casual, leo_smart et priya_casual du dossier models dans Avatar Studio ainsi que les JPG 1K de chaque matériau dans maps, nommés suivant le format nom-diff.jpg, nom-nor_gl.jpg, nom-arm.jpg et nom-disp.jpg. Exécuter node body-pack.cjs puis node pack.cjs et npm run build.
+
+Pour régénérer les données de mouvement, placer les six fichiers BVH cités ci-dessus dans raw avec leurs noms d'origine et lancer `node motion-pack.cjs`. Pour les rochers, placer dans raw les fichiers nom.gltf et nom.bin de chaque modèle Poly Haven avec les trois textures JPG 1K nom-diff.jpg, nom-arm.jpg et nom-nor_gl.jpg. Lancer `node stone-pack.cjs`, puis `npm run build` pour mettre à jour le HTML.

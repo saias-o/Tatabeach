@@ -1,0 +1,99 @@
+const {chromium}=require('playwright-core')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+ const errors=[]
+ try{
+ const page=await b.newPage({offline:true,viewport:{width:1280,height:720}})
+ page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log(m.text().slice(0,600))}})
+ page.on('pageerror',m=>{errors.push(String(m));console.log(m.stack)})
+ page.on('request',req=>{if(/^https?:/.test(req.url()))errors.push(req.url())})
+ await page.addInitScript(()=>{
+  let cb,t=0
+  window.requestAnimationFrame=f=>cb=f
+  window.tick=(n)=>{
+   const gl=WebGL2RenderingContext.prototype,orig=[gl.drawElements,gl.drawArrays]
+   gl.drawElements=gl.drawArrays=()=>{}
+   for(let i=0;i<n;i++){
+    if(i===n-1)[gl.drawElements,gl.drawArrays]=orig
+    cb(t+=50)
+   }
+   ;[gl.drawElements,gl.drawArrays]=orig
+  }
+ })
+ await page.goto(require('url').pathToFileURL(process.cwd()+'/Swell.html').href)
+ const step=(n=1)=>page.evaluate(n=>window.tick(n),n)
+ const snap=async name=>{await page.waitForTimeout(300);await page.screenshot({path:name+'.jpg',quality:92,timeout:30000})}
+ const click=selector=>page.evaluate(sel=>document.querySelector(sel).click(),selector)
+ const act=k=>click('[data-do="'+k+'"]')
+ const key=k=>page.keyboard.press(k)
+ const walk=async(k,n)=>{await page.keyboard.down(k);await step(Math.round(n*2.86/1.75));await page.keyboard.up(k)}
+ const data=()=>page.evaluate(()=>JSON.parse(localStorage['Swell.voyage.2']))
+ await step();await snap('start');await click('#career');await snap('prologue')
+ await act('begin');await step();await snap('isle')
+ await walk('ArrowUp',67);await snap('tane');await key('e');await snap('mission')
+ await act('lesson');assert((await data()).active[0])
+ await walk('ArrowRight',105);await snap('mila');await key('e');await snap('shop')
+ await act('board1');assert.equal((await data()).money,50)
+ await key('Escape');await walk('ArrowDown',81);await key('e');await step();await snap('atsea')
+ assert(!await page.evaluate(()=>document.body.classList.contains('onfoot')))
+ await page.keyboard.down('ArrowUp');await step(33);await key('Space');await step(26)
+ await page.keyboard.up('ArrowUp')
+ console.log('After duck',await data())
+ assert.equal((await data()).progress[0],1)
+ await key('b');await step();await key('m');await snap('journey')
+ await act('spot1');assert.equal((await data()).spot,0)
+ await page.evaluate(()=>{let d=JSON.parse(localStorage['Swell.voyage.2']);d.money=750;d.progress[0]=1;localStorage['Swell.voyage.2']=JSON.stringify(d)})
+ await page.reload();await step();await click('#career');await step()
+ await walk('ArrowUp',64);await key('e');await act('lesson');await act('lesson');assert.equal((await data()).money,870)
+ await walk('ArrowRight',105);await key('e');await act('board1');await key('Escape');await step();await snap('newboard')
+ assert.equal((await data()).money,720)
+ await walk('ArrowLeft',210);await key('e');await snap('cabin');await act('board0');await act('board1');await act('route');await act('spot1')
+ await step();await snap('lacanau');assert.equal((await data()).money,140);assert.equal((await data()).spot,1)
+ await walk('ArrowDown',36);await step();await snap('paddling')
+ assert(!await page.evaluate(()=>document.body.classList.contains('onfoot')))
+ await key('f');await key('r');await step(22);await page.keyboard.down('ArrowUp');await step(62);await page.keyboard.up('ArrowUp');await step();await snap('landed')
+ assert(await page.evaluate(()=>document.body.classList.contains('onfoot')))
+ await key('m');await act('spot0');await step();assert.equal((await data()).money,140);assert.equal((await data()).spot,0)
+ await key('Escape');await click('#back');await step();await click('#play');await step();await snap('returnfree')
+ await key('Escape');await click('#back');await click('#squad');await click('#next');await click('#choose');await click('#career');await step(2)
+ assert.equal((await data()).equipped,1)
+ await key('r');await step(16);await snap('naia-beach')
+ await page.setViewportSize({width:390,height:844});await step();await key('m');await snap('mobile-book')
+ assert(await page.evaluate(()=>document.getElementById('book').scrollWidth<=document.getElementById('book').clientWidth))
+ // Visit the complete route and the coach at his new location in Lacanau.
+ await page.setViewportSize({width:1152,height:720})
+ await page.evaluate(()=>{let d=JSON.parse(localStorage['Swell.voyage.2']);d.money=6000;localStorage['Swell.voyage.2']=JSON.stringify(d)})
+ await page.reload();await step();await click('#career');await step();await key('m')
+ for(const i of [1,2,3,4,5,0]){
+  await act('spot'+i);await step();assert.equal((await data()).spot,i)
+  if(i===1){
+   await page.keyboard.down('Shift');await page.keyboard.down('ArrowLeft');await step(203)
+   await page.keyboard.up('ArrowLeft');await page.keyboard.up('Shift');await step(7)
+   await walk('ArrowUp',97);await key('e');await snap('coach-lacanau')
+   assert.equal(await page.locator('#chapter').textContent(),'Dans le bleu')
+   await act('lesson');assert((await data()).active[1])
+  }else if(i===2){
+   await page.keyboard.down('Shift');await page.keyboard.down('ArrowUp');await step(142)
+   await page.keyboard.up('ArrowUp');await page.keyboard.up('Shift');await step(7)
+   await key('e')
+   assert.equal(await page.locator('#chapter').textContent(),'Le vent du large')
+   await act('lesson');assert((await data()).active[2])
+  }else if(i===5){
+   await walk('ArrowUp',158);await key('e')
+   assert.equal(await page.locator('#chapter').textContent(),'Au-dessus du reef')
+   await act('lesson');assert((await data()).active[5])
+   await walk('ArrowRight',105);await key('e')
+   assert.equal(await page.locator('#chapter').textContent(),'Les planches')
+   await key('Escape');await walk('ArrowDown',234)
+   assert(!await page.evaluate(()=>document.body.classList.contains('onfoot')))
+   await key('b');await step()
+  }
+  await key('m')
+ }
+ assert.equal((await data()).money,1780)
+ await snap('carnet-six')
+ assert.deepEqual(errors,[]);console.log('PASS')
+ }finally{await b.close()}
+})().catch(err=>{console.error(err);process.exitCode=1})
+
