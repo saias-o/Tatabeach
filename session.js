@@ -3,6 +3,7 @@ export const clamp=(a,b,c)=>Math.max(b,Math.min(c,a))
 export const mix=(x,y,k)=>x+(y-x)*k
 export const smooth=(a,b,x)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u)}
 const pi=Math.PI,{abs,sin,cos,exp}=Math
+const pumpDuration=2,pumpRelease=.39
 export const angle=a=>Math.atan2(sin(a),cos(a))
 // Metres the whole break sits offshore of the original layout. The beach stays
 // put, so waves shoal, break and peel over a longer run before reaching the sand.
@@ -114,7 +115,8 @@ export class Session{
   this.aerial=false;this.spin=0;this.flip=0;this.grab=0;this.grabTime=0;this.airTop=0;this.zFresh=false
   this.combo=null;this.trick=null;this.banked=null;this.best=0;this.lastCut=-9;this.side=0;this.input={}
   this.remounted=-2;this.action=null;this.charge=0;this.boost=0;this.impact=0;this.rail=0;this.carve=0
-  this.lastPump=-1;this.airSide=1;this.grabSide=1;this.spinSpeed=0;this.revert=0
+  this.autoPump=null;this.coil=0;this.extension=0;this.rebound=null
+  this.airSide=1;this.grabSide=1;this.spinSpeed=0;this.revert=0
   this.fill(5.5+outside)
  }
  random(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296}
@@ -189,10 +191,30 @@ export class Session{
  }
  notice(s,d=2.1){this.event=s;this.until=this.t+d}
  get standing(){return this.state==='surf'||this.state==='air'}
- get upright(){return this.standing||this.state==='sink'||this.state==='pearl'}
+ get upright(){return this.standing||this.state==='recover'||this.state==='sink'||this.state==='pearl'}
  get swimming(){return this.state==='swim'||this.state==='fall'||this.state==='under'}
  get locked(){return this.state==='fall'||this.state==='air'||this.state==='sink'||this.state==='pearl'||this.state==='under'||this.depth>.22}
  get busy(){return !!(this.action||this.kick||this.aerial)}
+ // The hint, touch button and key handler all use the same decision.
+ get trickZone(){
+  if(this.state!=='surf'||this.busy||this.lock>0||this.surge<=3.1)return ''
+  const d=(section(this.wave,this.x).z-this.z)/this.wave.width
+  const heading=cos(this.h)
+  if(d>-.19&&d<3.45&&heading<.41)return 'lip'
+  if(!this.inTube&&this.t-this.start>.7&&d>=3.45&&d<7.7&&abs(sin(this.h))>.69&&heading>-.42)return 'face'
+  return ''
+ }
+ get surfMove(){
+  switch(this.trickZone){
+   case 'lip':
+    if(this.input.slide)return 'Fin-free snap'
+    return this.input.brake&&this.surge>7.3?'Snap':'Off the lip'
+   case 'face':return this.input.slide?'360 glissé':'Floater'
+   default:return ''
+  }
+ }
+ get atLip(){return this.trickZone==='lip'}
+ get canLaunch(){return this.onLip||(this.surge>5.4&&this.atLip)}
  get onLip(){
   const a=this.action
   return !!a&&!a.spin&&a.elapsed>=a.climb-.05&&a.elapsed<a.climb+.46&&this.surge>5.4
@@ -217,7 +239,8 @@ export class Session{
  }
  dropCombo(){if(this.combo){this.banked={names:this.combo.names,total:0,mult:this.combo.mult,lost:true,at:this.t};this.combo=null}}
  clearRide(){
-  this.action=null;this.skid=0;this.charge=this.boost=this.impact=this.carve=this.rail=this.revert=0
+  this.action=null;this.skid=0;this.autoPump=null;this.rebound=null
+  this.coil=this.extension=this.charge=this.boost=this.impact=this.carve=this.rail=this.revert=0
   this.side=0;this.inTube=false;this.cover=this.hand=0;this.pendingExit=null
   this.grabTime=this.spin=this.spinSpeed=0
  }
@@ -245,20 +268,67 @@ export class Session{
   this.driftX=-.85*cos(this.h);this.driftZ=-.85*sin(this.h);this.deckAngle=this.h
   this.notice('Sous la vague · Martèle Espace pour remonter !',3)
  }
- // A pump stores leg compression, with a short sweet spot before fatigue.
- pump(dt,input,d){
-  if(this.busy||this.inTube){this.charge=0;return}
-  if(input.pump&&this.t-this.lastPump>.4){
-   this.charge=Math.min(1.1,this.charge+dt)
-  }else if(this.charge){
-   const push=this.pumpPower*smooth(.5,2,d)*(1-smooth(6.7,9,d))
-   this.charge=0
-   if(push>.08){
-    this.boost=push;this.lastPump=this.t
-    this.surge=Math.min(13.6,this.surge+push*2.35)
-    this.splash=Math.max(this.splash,.46*push)
-   }
+ // The impulse still fires early enough to rescue a slow take-off. The hips
+ // lead the longer rise, then the rider settles before the next stroke.
+ get canPump(){return this.state==='recover'||(this.state==='surf'&&!this.busy)}
+ get pumpMultiplier(){return this.autoPump?.mult??this.rebound?.mult??1}
+ get pumpProgress(){return this.charge/(this.autoPump?pumpRelease:1.1)}
+ startPump(){
+  // Only a new press can interrupt a stroke. Holding Ctrl starts the next
+  // one after the return to trim, with no accumulated bonus.
+  const mult=this.autoPump||this.rebound?Math.min(2,this.pumpMultiplier+.25):1
+  this.autoPump={flex:this.coil,reach:this.extension,mult}
+  this.charge=0;this.rebound=null
+ }
+ updatePumpPose(dt){
+  if(!this.canPump){
+   this.charge=0;this.autoPump=null;this.rebound=null
+   this.coil*=exp(-16*dt);this.extension*=exp(-16*dt)
+   return
   }
+  if(this.autoPump)return
+  if(!this.rebound){
+   if(!this.charge)this.coil*=exp(-16*dt)
+   this.extension*=exp(-16*dt)
+   return
+  }
+  const {at,flex,power}=this.rebound,age=this.t-at
+  const end=pumpDuration-pumpRelease
+  this.coil=flex*(1-smooth(0,.34,age))
+  this.extension=power*smooth(.09,.57,age)*(1-smooth(.61,end,age))
+  if(age>=end-1e-8)this.rebound=null
+ }
+ pump(dt,input,d){
+  if(!this.canPump||this.rebound)return 0
+  if(input.autoPump&&!this.autoPump&&!this.charge)this.startPump()
+  if(this.autoPump||input.pump){
+   this.charge=Math.min(1.1,this.charge+dt)
+   const k=smooth(0,.23,this.charge)
+   if(!this.autoPump){this.coil=k;return 0}
+   this.coil=mix(this.autoPump.flex,1,k)
+   this.extension=this.autoPump.reach*(1-k)
+   if(this.charge<pumpRelease)return 0
+  }
+  if(!this.charge)return 0
+  const power=this.pumpPower,mult=this.pumpMultiplier
+  const at=this.autoPump?this.t-this.charge+pumpRelease:this.t
+  if(power>.08)this.rebound={at,flex:this.coil,power,mult}
+  this.charge=0;this.autoPump=null
+  // Apply the stored power once, at extension. Keep the pose in [0,1].
+  const support=this.state==='recover'?1:smooth(.35,1.9,d)*(1-smooth(6.7,9,d))
+  const push=power*support*mult
+  if(push>.08){
+   this.boost=push
+   this.surge=Math.min(13.6,this.surge+push*2.35)
+   this.splash=Math.max(this.splash,.46*push)
+  }
+  return push
+ }
+ canRecover(w){
+  if(this.state!=='paddle'||!w||this.lock||this.dive||this.pivot||cos(this.h)<=.53)return false
+  const need=this.need(w.w)
+  return w.d>1.15&&w.d<6.45&&w.h>.72/this.board.grip&&w.z<37+outside&&
+   -this.vz>=need*.82&&-this.vz<=need
  }
  startAction(spin,d){
   const dir=Math.sign(sin(this.h))||1
@@ -338,25 +408,39 @@ export class Session{
    return
   }
   if(this.locked)return
+  if(code==='ControlLeft'||code==='ControlRight'){
+   if(this.canPump)this.startPump()
+   return
+  }
   if(code==='KeyF'&&(this.lock<=0||this.standing)){
    if(this.swimming){this.paddle();this.remounted=this.t;this.notice('Sur la planche',1)}
    else this.waterEntry(false)
    return
   }
   if(code==='KeyR'){
-   if(this.state==='glide'||this.standing)this.paddle()
+   if(this.state==='glide'||this.standing||this.state==='recover')this.paddle()
    if(!this.pivot)this.pivot=pi
    return
   }
-  if(code!=='Space'||this.lock>0)return
-  if(this.action){
-   if(this.onLip&&this.input.drive){
-    this.action=null
-    this.trickDone('Floater',390+this.surge*38)
-    this.launch()
-   }
+  if(code==='KeyE'){
+   if(this.atLip){
+    this.kickName=this.surfMove;this.fin=!!this.input.slide
+    this.charge=0;this.kick=.48;this.kickFrom=angle(this.h);this.kickTo=Math.sign(sin(this.h)||1)*.64
+    this.splash=1.08;this.lock=.72;this.carve=0;this.kickSpeed=this.surge
+   }else if(this.state==='surf'&&!this.busy)this.notice('Tourne vers la crête et attends le signal E',1.25)
    return
   }
+  if(code==='Space'&&(this.atLip||this.onLip)){
+   if(this.canLaunch){
+    if(this.onLip){
+     this.action=null
+     this.trickDone('Floater',390+this.surge*38)
+    }
+    this.launch()
+   }else this.notice('Pompe pour prendre assez de vitesse pour sauter',1.3)
+   return
+  }
+  if(code!=='Space'||this.lock>0||this.action||this.state==='recover')return
   if(this.state==='glide'){
    // Too late: the board is already dropping with the lip and the nose buries.
    if(this.t-this.start>1.45){this.state='pearl';this.pearlT=0;this.splash=1.1;this.notice('Trop tard · Le nez pique !',1.6);return}
@@ -364,19 +448,17 @@ export class Session{
    this.lock=.24;this.splash=.52;this.start=this.t
    this.notice('Regarde le long de la vague',1.25)
   }else if(this.state==='surf'){
-   const d=(section(this.wave,this.x).z-this.z)/this.wave.width
-   if(d<2.8&&d>-.55&&cos(this.h)<.41&&this.surge>3.1){
-    if(this.input.drive&&this.surge>5.4){this.launch();return}
-    this.charge=0;this.kick=.48;this.kickFrom=angle(this.h);this.kickTo=Math.sign(sin(this.h)||1)*.64
-    this.splash=1.08;this.lock=.72;this.carve=0
-    this.fin=!!this.input.slide||this.slip>.5
-    this.kickSpeed=this.surge
-   }else if(!this.inTube&&this.t-this.start>.7&&d>=2.8&&d<7.7&&abs(sin(this.h))>.69&&this.surge>3.1){
-    this.startAction(!!this.input.slide,d)
-   }else this.notice('Remonte vers la lèvre avant de pivoter',1.4)
+   if(this.trickZone==='face'){
+    this.startAction(!!this.input.slide,(section(this.wave,this.x).z-this.z)/this.wave.width)
+   }else this.notice('Remonte vers la lèvre pour sauter',1.4)
   }else if(this.state==='paddle'&&cos(this.h)>.35&&!this.dive){
    // Too early: standing on a board the wave is not carrying yet.
    const w=this.local().coming
+   if(this.canRecover(w)){
+    this.state='recover';this.wave=w.w;this.start=this.t;this.surge=-this.vz
+    this.until=0;this.splash=.26
+    return
+   }
    if(w&&w.d>-.6&&w.d<11&&w.h>.9&&!(this.t-this.remounted<1.1&&!this.input.drive)){this.state='sink';this.sinkT=0;this.splash=.7;this.notice('Trop tôt · La vague ne te porte pas encore',1.8);return}
    this.dive=1.68;this.lock=2.3;this.splash=.65
   }else if(!this.dive){
@@ -390,6 +472,7 @@ export class Session{
    if(this.busy||this.inTube||this.pendingExit)this.combo.until+=dt
    if(this.t>=this.combo.until)this.bank()
   }
+  this.updatePumpPose(dt)
   this.boost*=exp(-2.45*dt);this.impact*=exp(-5.3*dt);this.revert*=exp(-10*dt)
   if(this.sprinting){
    this.stamina=Math.max(0,this.stamina-dt/3.6)
@@ -451,7 +534,7 @@ export class Session{
     this.skid=-Math.sign(this.kickTo)*sin(pi*phase)*(this.fin?1.1:.34)
     if(!this.kick){
      this.impact=.63;this.splash=.8
-     this.trickDone(this.fin?'Fin-free snap':this.kickSpeed>7.3?'Snap':'Off the lip',300+this.kickSpeed*45+(this.fin?320:0),'lip')
+     this.trickDone(this.kickName,300+this.kickSpeed*45+(this.fin?320:0),'lip')
     }
    }else this.h+=this.turn*(1.72+this.slip*.94+brake*.53)*dt*this.board.turn
    const down=cos(this.h),side=sin(this.h)
@@ -500,6 +583,22 @@ export class Session{
    this.vx=follow(this.vx,sin(this.h)*3.1,5,dt)
    this.vz=follow(this.vz,(-3.78+(d-3.1)*.57)*hold,6,dt)
    if(this.t-this.start>3.65||cos(this.h)<-.18||d<-.25||s.h<.7||brake)this.paddle(this.wave.soft&&d<-.25?'Vague molle · Elle t’a laissé · Rame plus fort':'La vague est passée')
+  }else if(this.state==='recover'){
+   // Only the original crest can pick up this underpowered take-off.
+   const part=section(this.wave,this.x),d=(part.z-this.z)/this.wave.width
+   const age=this.t-this.start
+   this.vz=follow(this.vz,-this.surge*.81,2,dt)
+   if(age>1.12||d<.1||part.h<.72/this.board.grip||brake){
+    this.clearRide();this.state='sink';this.wave=null;this.surge=0;this.sinkT=.78
+    this.notice('Vague manquée · Pompe plus tôt',1.8)
+   }else{
+    const push=this.pump(dt,input,d)
+    if(push>.08&&this.surge>=this.need(this.wave)){
+     this.state='surf';this.surge=Math.max(4.4,this.surge)
+     this.vz=-4.28;this.side=0;this.lock=.18
+     this.notice('Vague rattrapée !',1.25)
+    }
+   }
   }else if(this.state==='sink'){
    // Popped up too early: the board stops and sinks under the rider.
    this.sinkT+=dt
@@ -601,26 +700,31 @@ export class Session{
  hint(){
   if(this.state==='under')return 'ESPACE · ESPACE · ESPACE · Remonte avant de manquer d’air'
   if(this.aerial)return 'Q / D Rotation   S Backflip   Z Frontflip   Maj Grab'
-  if(this.onLip)return 'Z + Espace · Aérien en sortie de floater'
+  if(this.onLip)return 'Espace · Aérien en sortie de floater'
+  if(this.atLip)return 'E  ·  '+this.surfMove+(this.canLaunch?'     Espace  ·  Aérien':'     Ctrl · Pomper')
   if(this.action||this.kick)return ''
+  if(this.state==='recover')return this.autoPump?'Relance en cours':this.charge?'Relâche X pour rattraper la vague':'Ctrl · Pompe vite pour rattraper la vague !'
+  if(this.autoPump)return 'Pompage · Flexion'
   if(this.charge)return this.pumpPower>.92?'Relâche X maintenant · Relance maximale':'X · Relâche pour accélérer'
-  if(this.inTube)return this.touchTime>=.4?'Paroi touchée · Ressors debout':this.hand>.18?'Garde la main sur la paroi':'Maintiens T pour effleurer la paroi'
+  if(this.inTube)return this.touchTime>=.4?'Paroi touchée · Ressors debout':this.hand>.18?'Garde la main sur la paroi':'Ctrl · Pomper     T maintenu · Toucher la paroi'
   if(this.state==='surf'&&this.wave?.tube&&this.scoredTube!==this.wave&&this.t-this.start<3.6)return 'Q / D · Longe la plage pour entrer sous la lèvre'
   const {coming:w}=this.local()
   if(this.state==='glide'&&this.wave?.tube)return 'Vague à tube  ·  Espace puis Q ou D'
   if(this.state==='glide'&&this.wave?.soup)return 'Vague de mousse  ·  Espace pour te lever'
   if(this.state==='surf'&&this.wave?.soup&&this.t-this.start<2.6)return 'Vague de mousse · Plus lente, elle s’essouffle vite'
   if(this.state==='glide')return 'La vague te porte  ·  Espace pour te lever'
-  if(this.state==='surf'&&(section(this.wave,this.x).z-this.z)/this.wave.width<2.8&&cos(this.h)<.41&&this.surge>3.1&&!this.lock)return this.surge>5.4?'Espace  ·  Off the lip     Z + Espace  ·  Aerial':'Espace  ·  Off the lip'
   if(this.until>this.t)return this.event
   if(this.dive)return ''
   if(this.swimming)return 'F  ·  Reprendre la planche'
   if(this.state==='surf'){
    if(this.t-this.start<4&&abs(cos(this.h))>.47)return 'Q / D  ·  Prends de l’angle pour longer la face'
-   if(this.surge>3.1&&abs(sin(this.h))>.69&&(section(this.wave,this.x).z-this.z)/this.wave.width<7.7)return 'Espace · Floater     Maj + Espace · 360 glissé     X · Pomper'
-   return 'X · Maintiens puis relâche pour accélérer'
+   if(this.surfMove)return 'Espace · '+this.surfMove+'     Ctrl · Pomper'
+   if(cos(this.h)<-.42)return 'Remonte vers la crête · Attends le signal'
+   if(this.rebound)return 'Ctrl · Pomper à nouveau'
+   return 'Ctrl · Pomper     X · Relance manuelle'
   }
   if(this.locked)return ''
+  if(this.canRecover(w))return 'Rame encore ou tente Espace puis Ctrl'
   if(w?.w.tube&&w.d>=12&&w.d<29)return 'Vague à tube en approche · Attends au pic'
   if(w?.w.soft&&w.d>0&&w.d<13&&cos(this.h)>.1&&this.state==='paddle')return 'Vague molle  ·  Maj + Z pour sprinter et la prendre'
   if(w?.w.soup&&w.d>=8&&w.d<26&&cos(this.h)<.1)return 'Vague de mousse en approche · Elle casse tôt'

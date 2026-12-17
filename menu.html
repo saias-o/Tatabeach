@@ -117,6 +117,8 @@ kbd{font:14px ui;padding:6px 11px;background:#ffffff1a;border:1px solid #ffffff5
 #pump b{position:relative}
 #pump b:after{content:"";position:absolute;inset:0 38% 0 34.5%;background:#58fa9f99;border-inline:2px solid #fff}
 #pump i{background:var(--accent)}
+#pump.automatic b:after{display:none}
+#pump.automatic i{background:linear-gradient(90deg,#19cbbb,#9cffe7)}
 @media(max-width:850px){#combo{top:calc(5vh + 58px);left:auto;right:var(--pad);transform:none;padding:7px 12px;max-width:45vw}#tricks{font-size:21px}#trickLabel{font-size:8px;letter-spacing:.7px}#score{font-size:12px}#result{margin-top:4px}}
 @media(max-width:600px){.riding #journal{max-width:40vw;padding:8px;font-size:10px}.riding #journal .chart{display:none}#pump b{width:128px}}
 #depth{position:fixed;inset:0;background:radial-gradient(#05b4bb42,#012b3ded);opacity:0;pointer-events:none}
@@ -256,7 +258,7 @@ meter::-moz-meter-bar{background:var(--tone)}
 <div id="bearing"><div id="dial"><svg viewBox="0 0 24 24"><path d="M4 13q2-3 5 0t5 0 6 0M4 17q2-3 5 0t5 0 6 0"/><path d="m9 8 3-4 3 4"/></svg></div>
 <div><small id="state"></small><span id="dir"></span><small id="waveInfo" hidden></small></div></div>
 <div id="hint"></div></div>
-<div id="touch" hidden><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowUp">▲</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div><div><button data-key="KeyF">Nage</button><button data-key="KeyR">↶</button><button data-key="KeyX" id="pumpKey" hidden>Pompe</button><button data-key="ShiftLeft" id="railKey">Rail</button><button data-key="Space" id="action">Plonger</button></div></div>
+<div id="touch" hidden><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowUp">▲</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div><div><button data-key="KeyF">Nage</button><button data-key="KeyR">↶</button><button data-key="ControlLeft" id="pumpKey" hidden>Pomper</button><button data-key="KeyE" id="lipKey" hidden>Off the lip</button><button data-key="ShiftLeft" id="railKey">Rail</button><button data-key="Space" id="action">Plonger</button></div></div>
 <div id="meters"><div id="pump" hidden><small>Relance</small><b><i></i></b></div><div id="stamina" hidden><small>Rame</small><b><i></i></b></div><div id="breath" hidden><small>Air</small><b><i></i></b></div></div>
 <div id="combo" hidden><small id="trickLabel"></small><div id="tricks"></div><div id="result"><strong id="score"></strong><b id="multiple"></b></div><span id="chainBar"><i></i></span></div>
 <button id="reach" data-key="KeyT" aria-pressed="false" hidden><b>T</b> Toucher la vague</button>

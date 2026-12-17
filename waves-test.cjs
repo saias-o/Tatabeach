@@ -31,6 +31,12 @@ for(const [type,heights] of Object.entries(samples)){
   assert.equal(s.state,'surf',type+' '+h+' m')
   if(w.tube){
    assert(s.inTube,type+' '+h+' m entry')
+   const before=s.surge
+   s.act('ControlLeft')
+   for(let i=0;i<12;i++)tick(s)
+   s.act('ControlRight')
+   for(let i=0;i<36;i++)tick(s)
+   assert(s.inTube&&s.boost===1.25&&s.surge>before,type+' '+h+' m pump')
    for(let i=0;i<1200&&!s.scoredTube;i++)tick(s)
    assert.equal(s.scoredTube,w,type+' '+h+' m exit')
   }

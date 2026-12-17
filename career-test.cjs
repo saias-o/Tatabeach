@@ -93,6 +93,21 @@ const assert=require('node:assert/strict')
  }
  assert.equal((await data()).money,1780)
  await snap('carnet-six')
+ // One physical Z press must drive both walking and paddling. The stamina
+ // gauge only drains when the surfer is actively sprint-paddling.
+ await key('m');await key('r');await step(20)
+ await page.keyboard.down('z');await step(110)
+ assert(!await page.evaluate(()=>document.body.classList.contains('onfoot')))
+ const stamina=()=>page.locator('#stamina i').evaluate(el=>parseFloat(el.style.width))
+ await page.keyboard.down('Shift');await step(6)
+ const first=await stamina()
+ assert(first<97,'Z dropped at the waterline')
+ await key('m');await key('m');await step(5)
+ const second=await stamina()
+ assert(second<first,'Z dropped after closing the journal')
+ await page.keyboard.up('z');await step(6)
+ assert(await stamina()>second,'Z stuck after keyup')
+ await page.keyboard.up('Shift')
  assert.deepEqual(errors,[]);console.log('PASS')
  }finally{await b.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})

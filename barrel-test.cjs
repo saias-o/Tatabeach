@@ -36,7 +36,7 @@ window.ride=(sign,until)=>{
   const p=bones[j].getWorldPosition(new V()),dy=p.y-s.water(p.x,p.z)
   return [dy,...riders[chosen].root.worldToLocal(p).toArray()].map(v=>Math.round(v*100)).join(',')
  })
- return {samples,out,time:s.insideTime,touch:s.touchTime,state:s.state,entered:s.inTube,cover:s.cover,button:!$('reach').hidden}
+ return {samples,out,time:s.insideTime,touch:s.touchTime,state:s.state,entered:s.inTube,cover:s.cover,button:!$('reach').hidden,pump:!$('pumpKey').hidden,boost:s.boost}
 }`
 const js=require('esbuild').buildSync({stdin:{contents:input,resolveDir:process.cwd()},bundle:true,write:false}).outputFiles[0].text
 const html=fs.readFileSync("Tatabeach.html","utf8").replace(/<script>[\s\S]*?<\/script>/,()=>'<script>'+js+'</script>')
@@ -64,7 +64,7 @@ const html=fs.readFileSync("Tatabeach.html","utf8").replace(/<script>[\s\S]*?<\/
   if(sign<0)await page.evaluate(()=>trip(1,71))
   const run=t=>page.evaluate(([d,t])=>ride(d,t),[sign,t])
   const entry=await run(.36);console.log(entry)
-  assert(entry.entered&&entry.button)
+  assert(entry.entered&&entry.button&&entry.pump)
   await snap('entree'+sign)
   if(sign===1)await page.keyboard.down('t')
   else {
@@ -73,7 +73,9 @@ const html=fs.readFileSync("Tatabeach.html","utf8").replace(/<script>[\s\S]*?<\/
    const box=await page.locator('#reach').boundingBox()
    await page.mouse.move(box.x+40,box.y+13);await page.mouse.down()
   }
+  await page.keyboard.press('Control')
   const inside=await run(sign>0?1.38:.97);console.log(inside);await snap('tube'+sign)
+  assert(inside.entered&&inside.boost>0,'pump under the lip')
   if(sign===1)await page.keyboard.up('t');else await page.mouse.up()
   assert(inside.touch>=.4)
   assert(Math.abs(parseInt(inside.samples[2]))<=9,'Finger missed the water')

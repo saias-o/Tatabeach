@@ -22,7 +22,7 @@ for(let n=0;n<40;n++){
  // Climb back toward the crest, then snap off the lip.
  tick(s,60,1)
  for(let i=0;i<250&&!s.hint().includes('Off the lip');i++)tick(s)
- s.act('Space');assert(s.kick>0,'lip '+n+' '+s.state+' '+s.hint())
+ s.act('KeyE');assert(s.kick>0,'lip '+n+' '+s.state+' '+s.hint())
  tick(s,50)
  assert(s.standing&&s.vz<0&&Math.cos(s.h)>.7)
  s=caught(seed)
@@ -77,7 +77,7 @@ console.log('40 series passed, including takeoff, trim, off the lip, landing beh
  assert.equal(s.state,'swim');assert(!s.drowned)
  s=glide();run(s,150);s.act('Space');run(s,70);run(s,90*6);assert(s.drowned,'should drown without kicking')
  s=glide();run(s,32);s.act('Space');run(s,82,{steer:1});run(s,70);run(s,60,{steer:1})
- for(let i=0;i<400&&!s.hint().includes('Aerial');i++)run(s,1,{drive:1})
+ for(let i=0;i<400&&!s.hint().includes('Aérien');i++)run(s,1,{drive:1})
  run(s,1,{drive:1});s.act('Space');assert(s.aerial,'aerial launch')
  for(let i=0;i<400&&s.state==='air';i++)run(s,1,{steer:Math.abs(s.spin)<2*Math.PI-.25?1:0})
  assert.equal(s.state,'surf');assert.equal(s.combo.names[0],'Air 360')

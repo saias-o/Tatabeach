@@ -51,11 +51,13 @@ La planche pointe vers le large. Pour passer la barre, ramer et plonger juste av
 | Q / A / ← et D / → | Tourner |
 | S / ↓ | Freiner |
 | R | Faire demi-tour et quitter la vague si nécessaire |
-| Espace | Canard, départ debout quand la vague porte la planche, virage à la lèvre en surf, remonter à la surface (à marteler) |
+| Espace | Canard, départ debout, saut à la lèvre ou au sommet d’un floater avec assez de vitesse, remontée à la surface (à marteler) |
+| E à la lèvre | Off the lip, même en maintenant Z |
+| Maj + E ou S + E | Fin-free snap ou snap à grande vitesse |
+| Ctrl | Pomper toutes les deux secondes en maintenant la touche. Rappuyer avant la fin du geste ajoute 25 % de poussée à la remontée, jusqu’à ×2. |
 | X maintenu puis relâché | Fléchir les jambes et relancer dans la zone verte |
 | Espace en longeant la face | Floater sur la crête |
-| Maj + Espace | 360 glissé sur la face ou fin-free snap à la lèvre |
-| Z + Espace | Aérien depuis la lèvre ou au sommet d’un floater avec assez de vitesse |
+| Maj + Espace | 360 glissé sur la face |
 | En l’air : Q / D, S, Z, Maj | Rotation, backflip, frontflip, grab |
 | Maj + direction | Faire déraper la planche |
 | T maintenu ou bouton Toucher la vague | Effleurer la paroi dans un tube |
@@ -68,9 +70,9 @@ La planche pointe vers le large. Pour passer la barre, ramer et plonger juste av
 
 Maintenir **Maj** avec **Z** fait sprinter à la rame. L’effort vide une jauge qui se recharge quand on relâche. Environ une vague sur trois, hors série d’ouverture, est une vague molle : elle ne prend la planche que si l’on arrive lancé, après une longue rame ou un sprint.
 
-Le take-off se joue au bon moment. Se lever trop tôt fait couler la planche et manquer la vague. Se lever plus d’une seconde et demie après le départ fait piquer le nez : sous l’eau, il faut marteler **Espace** pour remonter avant de manquer d’air. En aventure, la noyade ramène sur la plage auprès de Tane, et le sauvetage coûte 10 €.
+Si tu te lèves un peu trop lentement et que « Départ lent » apparaît, appuie tout de suite sur **Ctrl** pour rattraper la vague. Si tu es trop loin de la crête ou qu’il te manque beaucoup de vitesse, la planche coule. Passé une seconde et demie après le départ, le nez pique. Sous l’eau, martèle **Espace** pour remonter avant de manquer d’air. En aventure, la noyade ramène sur la plage auprès de Tane, et le sauvetage coûte 10 €.
 
-**Essayer un premier combo.** Prends de l’angle pour longer la face. Maintiens **X** environ une demi-seconde, puis relâche dans la zone verte. Appuie sur **Espace** pour faire un floater. Au sommet, utilise **Z + Espace** dès que l’indication apparaît pour décoller directement. Si tu préfères redescendre, attends de retrouver la face puis appuie sur **Maj + Espace** pour faire un 360 glissé.
+**Essayer un premier combo.** Prends de l’angle pour longer la face. Maintiens **X** environ une demi-seconde, puis relâche dans la zone verte. Appuie sur **Espace** pour faire un floater. Au sommet, utilise **Espace** dès que l’indication apparaît pour décoller directement. Si tu préfères redescendre, attends de retrouver la face puis appuie sur **Maj + Espace** pour faire un 360 glissé.
 
 **En l’air**, maintiens **Q** ou **D** pour tourner et **Maj** pour attraper la planche. La direction de la rotation influe sur le grab. Pour un backflip, maintiens **S**. Pour un frontflip, relâche **Z** après l’impulsion puis appuie de nouveau. Anticipe la fin du tour en relâchant la commande. Aligne la planche dans le sens de ta trajectoire pour obtenir une réception parfaite, conserver de la vitesse et gagner 25 % de points supplémentaires sur la figure.
 
@@ -105,6 +107,8 @@ Sur les six plages, les vagues terminent leur course en petits rouleaux. L’eau
 Environ une vague sur cinq est une vague de mousse, une sur vingt à Quiberon et environ une sur dix à Pipeline. Elle casse bien plus au large, se ferme vite sur toute sa largeur et arrive jusqu’au bord sous forme d’un rouleau d’écume. On peut la surfer, mais on va moins vite et sa poussée s’épuise au bout de quelques secondes, même si on reste dessus. La série d’ouverture n’en contient jamais.
 
 ### Les tubes
+
+Tu peux pomper sous la lèvre avec **Ctrl**, y compris en gardant la main sur la paroi. Les pressions successives cumulent la poussée comme sur la face. Le surfeur reste plus bas à la remontée pour passer sous la crête.
 
 Dès Lacanau, la deuxième vague de la série d’ouverture forme un tube. Par la suite, seules certaines séries en contiennent un. Passe la première vague en canard, attends au pic, puis appuie sur **R** quand le message de demi-tour apparaît. Rame vers la plage, lève-toi avec **Espace**, tourne avec **Q** ou **D** environ une seconde et relâche pour suivre la face. Dès que tu passes sous la lèvre, la caméra se place automatiquement derrière toi dans le tube et regarde vers la sortie. Garder **V** enfoncé ou faire glisser la souris la libère.
 

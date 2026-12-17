@@ -158,7 +158,12 @@ export function createBreak(scene,hero){
   if(world.z< -27.&&world.z> -90.)washColor(world,N,fres,col,coverage);
   if(coverage<.01)discard;
   col=mix(seaMist(col,world)`)
- .replace('gl_FragColor=vec4(col,1.);', 'gl_FragColor=vec4(mix(col,vec3(.02,.24,.31),chop*.32),coverage*(1.-.89*max(chop,flow.z*.19*(1.-barrelCover))*(1.-smoothstep(.92+3.1*chop,2.26+4.*chop,length(world.xz-player.xz)))));')
+ .replace('gl_FragColor=vec4(col,1.);', `
+  float submerged=smoothstep(.0,.13,-cameraPosition.y);
+  float nearDiver=1.-smoothstep(.92+3.1*chop,2.26+4.*chop,length(world.xz-player.xz));
+  col=mix(col,vec3(.02,.24,.31),chop*.32);
+  col=mix(col,vec3(.0,.14,.23),submerged*smoothstep(4.,28.,dist));
+  gl_FragColor=vec4(col,coverage*(1.-.89*max(chop,flow.z*.19*(1.-barrelCover))*nearDiver));`)
  const ocean=new T.Mesh(geo,new T.ShaderMaterial({uniforms,side:T.DoubleSide,transparent:true,
  vertexShader:functions+shoreVertex+`
  varying vec3 world,norm; varying vec2 uvw; varying float lip; varying vec2 skinFace;
@@ -466,28 +471,8 @@ export function createBreak(scene,hero){
    }`
  }),9)
  folds.renderOrder=-1;folds.frustumCulled=false;scene.add(folds)
- const reef=new T.Mesh(new T.PlaneGeometry(460,460),new T.ShaderMaterial({
-  uniforms,
-  vertexShader:`varying vec3 point;
-   void main(){point=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);}`,
-  fragmentShader:`
-   varying vec3 point;
-   uniform sampler2D tex;
-   uniform float time;
-   void main(){
-    vec2 uv=point.xz*.023;
-    float n=texture2D(tex,uv+.004*time).g;
-    float coral=texture2D(tex,uv*.64+n*.033).a;
-    float r=texture2D(tex,uv*.63+vec2(.02*n,.007*time)).b;
-    float sparkle=1.-smoothstep(.0,.13,r);
-    vec3 col=mix(vec3(.016,.175,.213),vec3(.04,.53,.55),.66*n+.26*coral);
-    col+=vec3(.06,.22,.21)*sparkle*coral;
-    gl_FragColor=vec4(mix(col,vec3(.0,.14,.23),smoothstep(8.,34.,length(point-cameraPosition))),1.);
-   }`
- }))
- reef.rotation.x=-Math.PI*.5;reef.position.y=-6.4;scene.add(reef)
  const spray=railSpray(scene)
- const toggle=active=>{if(!active)tube.visible=spray.points.visible=false;reef.visible=wash.visible=folds.visible=mist.visible=churn.visible=bore.visible=ocean.visible=active;hero.visible=!active}
+ const toggle=active=>{if(!active)tube.visible=spray.points.visible=false;wash.visible=folds.visible=mist.visible=churn.visible=bore.visible=ocean.visible=active;hero.visible=!active}
  toggle(false)
  return {toggle,update(s,px){
   updateSwash(s)

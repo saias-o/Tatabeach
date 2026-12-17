@@ -145,6 +145,9 @@ export function makeWorld(scene){
     col=mix(col,vec3(.095,.152,.176),feather*.84);
    }
    col=mix(col,col*vec3(.79,.88,1.)+vec3(.011,.018,.036),brittany);
+   // Below the surface the horizon disappears into the same haze as the bed.
+   float submerged=smoothstep(.0,.13,-cameraPosition.y);
+   col=mix(col,vec3(.0,.14,.23),submerged*(1.-smoothstep(.01,.21,d.y)));
   gl_FragColor=vec4(col,1.);
   }`
  }))

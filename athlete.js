@@ -204,19 +204,26 @@ export function athlete(alt=false){
   const steer=clamp(turn/3,-1,1),pressure=Math.abs(steer)
   const cover=ride?.cover||0,touch=ride?.hand||0,bank=ride?.bank||0
   const grab=ride?.grab||0,rail=ride?.rail||0,snap=ride?.snap||0,slide=ride?.slide||0
-  const coil=ride?.coil||0,releasePower=ride?.boost||0,impact=ride?.impact||0
+  // Keep the head and arms low under the lip without losing leg drive.
+  const coil=ride?.coil||0,extension=(ride?.extension||0)*(1-.6*cover),impact=ride?.impact||0
   const flight=ride?.flight||0,float=ride?.float||0,twist=ride?.twist||0
   const compress=clamp(.66*cover+.3*Math.abs(touch)+splash*.21+pressure*.33+air*.45+
-   coil*.81+impact*.95+Math.abs(slide)*.62+Math.abs(snap)*.42-releasePower*.46,0,1)
+   coil*.81+impact*.95+Math.abs(slide)*.62+Math.abs(snap)*.42-extension*.46,0,1)
   // 134_05 compression & extension. Blend the lean-turn trials as the rail engages.
   const cycle=.5-.5*cos(t*2.43+.64*sin(t*1.1))
-  const pump=mix(.19+.58*cycle,.91,clamp((ride?.kick||0)*2.1,0,1))
+  // The captured squat bottoms out at 56% of the clip. Open the chest
+  // on the way back up and let the normal stance take over at the end.
+  const trim=mix(.19+.58*cycle,.91,clamp((ride?.kick||0)*2.1,0,1))
+  const pump=mix(mix(trim,.56,coil),.025,extension)
   sample('pump',pump,m)
   const squat=1.1-m[1]
   sample(steer>0?'right':'left',.18+.59*cycle,m,.77*pressure)
-  const y=(alt?.696:.754)-.27*squat-.12*compress-.073*coil-.076*impact+.042*releasePower-.1*flight
+  const neutral=(alt?.696:.754)-.27*squat-.12*compress-.076*impact-.1*flight
+  const y=mix(mix(neutral,alt?.35:.385,coil),(alt?.816:.913)-.085*pressure,extension)
   const base=vec(.068-.096*steer+.29*m[0],y,.048+.044*steer+.064*(ride?.brake||0)-.06*(ride?.drive||0))
   base.x+=cover*.25*bank+.12*touch
+  // Shift over the back foot during compression, then drive the hips forward.
+  base.z+=.112*coil-.083*extension
   const hips=angle(-.098,1.32+(m[4]-1.21)*.47,.56*m[5])
   const lean=angle(m[6]-.035-compress*.16,1.16+.68*(m[7]-1.1)+body.rotation.y*.54,
     m[8]*.8+.28*steer+body.rotation.z*.42)
@@ -225,9 +232,9 @@ export function athlete(alt=false){
   // Shift over the loaded rail, then unwind head, shoulders and hips in sequence.
   const wind=twist*.42+slide*.73+snap*.52
   base.x+=.107*rail+.057*snap
-  base.z+=.09*Math.abs(snap)+.061*float-.074*releasePower
+  base.z+=.09*Math.abs(snap)+.061*float
   hips.premultiply(angle(0,-wind*.4,-.094*rail))
-  lean.premultiply(angle(-.14*coil-.18*impact,-wind,-.27*rail+.19*slide))
+  lean.premultiply(angle(-.18*coil+.22*extension-.18*impact,-wind,-.27*rail+.19*slide))
   look.premultiply(angle(.12*flight,-wind*.83,-.13*rail))
   // Rear hand takes the rail between the feet. Keep the free arm out for balance.
   const railSide=-(ride?.grabSide||1)
@@ -239,7 +246,7 @@ export function athlete(alt=false){
   }
   const extend=ease(Math.abs(touch),0,1),side=Math.sign(touch)
   if(extend>0){
-   base.lerp(vec(side*.193,alt?.448:.49,.04),extend)
+   base.lerp(vec(side*.193,(alt?.448:.49)-.11*coil+.17*extension,.04),extend)
    hips.slerp(angle(-.09,1,.05*side),extend)
    // Tilt the torso across the rail. The board is already banked up the wave.
    lean.slerp(angle(-.08,.43,0).premultiply(angle(0,0,-1.19*side)),extend)
@@ -264,7 +271,7 @@ export function athlete(alt=false){
    ankle.y+=.132*sin(step*PI)
    ankle.x+=sign*.122*sin(step*PI)
    const tuck=ease(age,.15,.43)
-   const pole=vec(sign*.12,-1,0).lerp(vec(-1,-.07,-sign*.45),tuck)
+   const pole=vec(sign*.12,-1,0).lerp(vec(-1,-.07,-sign*(.45+.32*coil)),tuck)
    pole.x-=.38*sin(PI*tuck)
    solve(left?2:6,ankle,pole,angle(-2.87).slerp(angle(0,left?1.47:.974),step))
    const arm=capturedArm(i,left?12:30)
@@ -273,8 +280,8 @@ export function athlete(alt=false){
    hand.z-=sign*.108
    hand.y+=.082*swing+.104*air
    hand.x+=.21*rail+sign*.37*wind
-   hand.y+=sign*(.24*rail+.26*snap)+.17*float+.19*flight-.17*coil-.22*impact
-   hand.z-=sign*(.18*float+.12*Math.abs(slide))
+   hand.y+=sign*(.24*rail+.26*snap)+.17*float+.19*flight-.27*coil+(.32+.09*sign)*extension-.22*impact
+   hand.z-=sign*(.18*float+.12*Math.abs(slide)+.12*extension-.15*coil)
    if(grab)hand.lerp(left?vec(railSide*.274*(ride.width||1),.115,.091):vec(-railSide*.46,.96,-.54),grab)
    const release=ease(age,left?.409:.362,.686)
    const support=vec(sign*.224,.101,-.247)
@@ -292,6 +299,7 @@ export function athlete(alt=false){
    }
    const elbow=vec(sign*.46,.46,.74).lerp(arm.pole.multiplyScalar(.27).add(vec(.41,-.88,-sign*.06)),release)
    const palm=vec(0,-.24,-1).lerp(arm.dir.lerp(vec(-.25,-.36,-sign),.82),release)
+   if(extension>0)palm.lerp(vec(-.24,-.12,-sign),extension)
    if(grab&&left){
     elbow.lerp(vec(railSide*.67,.11,.88),grab)
     palm.lerp(vec(-railSide*.19,-1,-.28),grab)

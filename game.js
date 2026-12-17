@@ -166,6 +166,8 @@ function updateLeash(person,deck){
  pos.needsUpdate=true
 }
 const keys=new Set(),audio=new OceanAudio(),canvas=renderer.domElement
+const keyDown=(...codes)=>Number(codes.some(k=>keys.has(k)))
+const forward=()=>keyDown('KeyW','KeyZ','ArrowUp')
 let s,helpOn=true,soundChoice=null,orbit=0,pitch=.29,distance=4.8,yaw=0,eyeY=0,drag=null,bank=0,tubeView=0,tubeShot=null
 // Third-person camera: the mouse looks around without a click (pointer lock),
 // then the view settles back behind the player once the mouse is left alone.
@@ -184,12 +186,12 @@ const guide=`<div class="guide">
 <p><strong>Pacifique</strong> · À Tahiti, chaque série comporte une vague de 2 à 3 m. À Hawaï, les séries de Banzai Pipeline offrent souvent un tube sur la deuxième vague. Au pic, passe la première en canard.</p>
 <p><strong>Vagues de mousse</strong> · À Nazaré, mousses, vagues classiques et tubes mesurent de 1 à 9 m au pic. Les mousses cassent tôt et arrivent en rouleau d’écume. Elles se surfent, mais plus lentement, et leur poussée s’épuise vite.</p>
 <p><strong>Rame</strong> · Maintiens <b>Maj</b> avec <b>Z</b> pour sprinter. L’effort vide ta jauge : relâche pour la recharger. Les vagues molles ne te prennent que si tu arrives lancé.</p>
-<p><strong>Take-off</strong> · Lève-toi quand la vague te porte. Trop tôt, tu coules et tu la manques. Trop tard, le nez pique : sous l’eau, martèle <b>Espace</b> pour remonter avant de manquer d’air.</p>
-<p><strong>Relance</strong> · Maintiens <b>X</b> pour fléchir les jambes. Relâche dans la zone verte pour accélérer. Sur la face, longe la plage et appuie sur <b>Espace</b> pour monter en floater, ou sur <b>Maj + Espace</b> pour un 360 glissé.</p>
-<p><strong>Aériens</strong> · Appuie sur <b>Z + Espace</b> en remontant vite vers la lèvre ou au sommet d’un floater. En l’air, tourne avec <b>Q / D</b>, maintiens <b>Maj</b> pour attraper la planche, <b>S</b> pour un backflip ou relâche et réappuie sur <b>Z</b> pour un frontflip. Relâche à l’approche du tour complet et aligne la planche pour la réception.</p>
+<p><strong>Take-off</strong> · Lève-toi quand la vague te porte. S’il manque juste un peu de vitesse, appuie tout de suite sur <b>Ctrl</b> pour la rattraper. Un départ beaucoup trop tôt reste manqué. Trop tard, le nez pique : sous l’eau, martèle <b>Espace</b> pour remonter avant de manquer d’air.</p>
+<p><strong>Relance</strong> · Appuie sur <b>Ctrl</b> pour pomper. Chaque nouvelle pression avant la fin du geste ajoute 25 % de poussée, jusqu’à ×2. Laisse le surfeur se relever pour accélérer. Maintiens <b>Ctrl</b> pour pomper toutes les deux secondes. Avec <b>X</b>, dose la flexion et relâche dans le vert. Sur la face, longe la plage et appuie sur <b>Espace</b> pour monter en floater, ou sur <b>Maj + Espace</b> pour un 360 glissé.</p>
+<p><strong>Aériens</strong> · Appuie sur <b>Espace</b> en remontant vite vers la lèvre ou au sommet d’un floater. En l’air, tourne avec <b>Q / D</b>, maintiens <b>Maj</b> pour attraper la planche, <b>S</b> pour un backflip ou relâche et réappuie sur <b>Z</b> pour un frontflip. Relâche à l’approche du tour complet et aligne la planche pour la réception.</p>
 <p><strong>Combo</strong> · Varie les figures pour monter jusqu’à ×6. La barre indique le temps restant pour enchaîner. Elle attend la fin de la figure ou du tube. Une chute annule les points en cours.</p>
-<p><strong>Off the lip</strong> · Garde ta vitesse. Avec <b>Q ou D</b>, pointe le nez de la planche vers la crête. Dès que « Espace · Off the lip » apparaît, appuie sur <b>Espace</b> puis relâche la direction pour redescendre. Ajoute <b>Maj</b> pour sortir les dérives. Trop tard, tu passes derrière.</p>
-<p><strong>Le tube</strong> · À partir de Lacanau, certaines vagues forment un tube. Passe la première vague en canard. Au signal « Vague à tube », retourne-toi avec R quand la crête approche, puis rame. Lève-toi avec Espace et tourne avec Q ou D jusqu’à longer la plage. Garde cette ligne sous la lèvre au moins 1 s. Maintiens <b>T</b> ou le bouton « Toucher la vague » pour effleurer la paroi. Ressors debout.</p>
+<p><strong>Off the lip</strong> · Garde ta vitesse. Avec <b>Q ou D</b>, pointe le nez de la planche vers la crête. Dès que « E · Off the lip » apparaît, appuie sur <b>E</b> puis relâche la direction pour redescendre. Tu peux garder <b>Z</b> enfoncé. Ajoute <b>Maj</b> pour sortir les dérives ou <b>S</b> pour un snap à grande vitesse. Trop tard, tu passes derrière.</p>
+<p><strong>Le tube</strong> · À partir de Lacanau, certaines vagues forment un tube. Passe la première vague en canard. Au signal « Vague à tube », retourne-toi avec R quand la crête approche, puis rame. Lève-toi avec Espace et tourne avec Q ou D jusqu’à longer la plage. Garde cette ligne sous la lèvre au moins 1 s. Pompe avec <b>Ctrl</b> pour accélérer vers la sortie. Maintiens <b>T</b> ou le bouton « Toucher la vague » pour effleurer la paroi. Ressors debout.</p>
 <p><b>F</b> pour nager ou reprendre la planche. <b>R</b> pour quitter la vague et repartir. La flèche de la boussole indique le large.</p>
 <p><b>Souris</b> · Bouge la souris pour regarder autour de toi, sans cliquer. Lâche-la et la caméra revient d’elle-même derrière toi. Si la souris est libérée, clique dans la scène pour la reprendre. Molette pour zoomer, <b>C</b> pour recentrer tout de suite, <b>V</b> pour regarder derrière. <b>H</b> masque les aides. <b>Échap</b> met en pause et libère la souris.</p></div>`
 // Adventure shares the wave simulation, camera and the selected rider with free surf.
@@ -295,8 +297,7 @@ $('continue').textContent=career.data.started?'Continuer':'Aventure'
 $('journal').onclick=()=>book.show('route')
 $('talk').onclick=interact
 function landFrame(dt){
- const keyDown=(...codes)=>Number(codes.some(k=>keys.has(k)))
- const f=keyDown('KeyW','KeyZ','ArrowUp')-keyDown('KeyS','ArrowDown'),l=keyDown('KeyD','ArrowRight')-keyDown('KeyA','KeyQ','ArrowLeft')
+ const f=forward()-keyDown('KeyS','ArrowDown'),l=keyDown('KeyD','ArrowRight')-keyDown('KeyA','KeyQ','ArrowLeft')
  look.idle+=dt
  // Walking ahead swings the camera behind the walker; strafing does not, so it never circles.
  if(f>0&&look.idle>.45)orbit+=angle(w.h-orbit)*(1-Math.exp(-dt*1.6*f))
@@ -376,9 +377,12 @@ function landFrame(dt){
  renderer.render(scene,camera)
 }
 function ui(state){
- mode=state;keys.clear();drag=null
+ // Changing stance or reopening the HUD must not drop held movement.
+ // Keyup, lost pointer capture and window blur still end the input.
+ if(state==='menu')keys.clear()
+ mode=state;drag=null
  if(state==='ride')grab();else release()
- visible('reach',false);visible('combo',false);visible('pump',false);visible('pumpKey',false)
+ visible('action',true);visible('reach',false);visible('combo',false);visible('pump',false);visible('pumpKey',false);visible('lipKey',false)
  document.body.classList.remove('riding')
  visible('story',state==='story');visible('talk',false)
  visible('journal',active()&&campaign&&helpOn)
@@ -490,7 +494,7 @@ const press=k=>{
  if(k==='KeyH'){helpOn=!helpOn;visible('hud',helpOn);visible('journal',campaign&&helpOn)}
  if(!walking){
   // Read chords on keydown even when both keys arrive in the same frame.
-  if(k==='Space')s.input=surfInput()
+  if(k==='Space'||k==='KeyE')s.input=surfInput()
   s.act(k)
  }
 }
@@ -510,7 +514,8 @@ window.addEventListener('keydown',e=>{
  if(k==='Escape'||k==='KeyP'){if(!e.repeat&&performance.now()-lockPausedAt>400){if(mode==='help')menu();else pause()}return}
  if(k==='Enter'&&mode==='menu'&&document.activeElement?.tagName!=='BUTTON'){$('career').click();return}
  if(!active())return
- if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight'].includes(k))e.preventDefault()
+ if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','ControlLeft','ControlRight'].includes(k)||
+    (!walking&&e.ctrlKey&&['KeyQ','KeyA','KeyZ','KeyW','KeyD','KeyS','KeyX','KeyE','KeyT'].includes(k)))e.preventDefault()
  if(!e.repeat)press(k)
 })
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()==='m'?'KeyM':e.code))
@@ -550,7 +555,9 @@ function cameraView(dt,h){
  const sn=Math.sin(yaw),cs=Math.cos(yaw)
  const targetHeight=h+(s.standing?lerp(.485,.84,T.MathUtils.smoothstep(s.t-s.start,.14,.81)):s.swimming?.62:.485)
  zoomSpeed=lerp(zoomSpeed,s.standing?clamp((s.speed-3)/9,0,1):0,1-Math.exp(-dt*5))
- const boom=distance+(s.standing?.4+.72*zoomSpeed+.43*s.boost-.37*s.impact:0)
+ // Ease the camera back with the rider, without a jump on the impulse frame.
+ const pumpView=s.boost*(1-s.coil)+.33*s.extension
+ const boom=distance+(s.standing?.4+.72*zoomSpeed+.43*pumpView-.37*s.impact:0)
  const len=boom*Math.cos(pitch)
  let height=targetHeight+boom*Math.sin(pitch)
  // Raise the eye when the approaching lip would hide the rider.
@@ -561,9 +568,10 @@ function cameraView(dt,h){
  eyeY=lerp(eyeY,height,1-Math.exp(-dt*9))
  eyeY=Math.max(eyeY,height-.045)
  camera.position.set(s.x-sn*len,eyeY+.15,s.z+cs*len)
- camera.fov=55+8*zoomSpeed+3.1*s.boost+Math.max(0,1-camera.aspect)*12
+ camera.fov=55+8*zoomSpeed+3.1*pumpView+Math.max(0,1-camera.aspect)*12
  const ahead=s.standing?Math.min(1.2,s.speed*.1):0
  const target=new V(s.x+sn*.28+Math.sin(track)*ahead,targetHeight-s.depth*Math.min(2.85,h+.81),s.z-cs*.28-Math.cos(track)*ahead)
+ if(s.depth>0)target.y=Math.max(target.y,floorHeight(target.x,target.z,s.spot)+.1)
  // Barrel shot: once the rider trims under a hollow lip, the camera drops in
  // behind them, at the same depth in the tube, and looks down the barrel.
  let want=0
@@ -625,8 +633,8 @@ function comboHud(){
   title=s.touchTime>=.4?'Paroi touchée':'Tube'
   label=s.insideTime.toFixed(1).replace('.',',')+' s sous la lèvre'
  }else if(s.action||s.kick){
-  title=s.action?(s.action.spin?'360 glissé':'Floater'):s.fin?'Fin-free snap':s.kickSpeed>7.3?'Snap':'Off the lip'
-  label=s.onLip?'Z + Espace · Aérien':'En cours'
+  title=s.action?(s.action.spin?'360 glissé':'Floater'):s.kickName
+  label=s.onLip?'Espace · Aérien':'En cours'
  }else if(c){
   title=s.trick.name
   label=(s.trick.quality?s.trick.quality+'  ·  ':'')+'+'+format(s.trick.points)+' pts'
@@ -667,10 +675,9 @@ function poseAt(obj,x,z,h,level,bank=0,pitch=0){
  obj.position.set(x,level,z)
  obj.rotation.set(dy(sn*.55,-cs*.55)+pitch,-h,dy(cs*.39,sn*.39)+bank,'YXZ')
 }
-const labels={paddle:'Sur la planche',glide:'Départ',surf:'En glisse',air:'Au-dessus de la crête',swim:'Nage',fall:'Sous la mousse',sink:'Trop tôt',pearl:'Le nez pique',under:'Sous l’eau'}
+const labels={paddle:'Sur la planche',glide:'Départ',recover:'Départ lent',surf:'En glisse',air:'Au-dessus de la crête',swim:'Nage',fall:'Sous la mousse',sink:'Trop tôt',pearl:'Le nez pique',under:'Sous l’eau'}
 function surfInput(){
- const keyDown=(...codes)=>Number(codes.some(k=>keys.has(k)))
- return {pump:keyDown('KeyX'),touch:keyDown('KeyT'),drive:keyDown('KeyW','KeyZ','ArrowUp'),brake:keyDown('KeyS','ArrowDown'),slide:keyDown('ShiftLeft','ShiftRight'),
+ return {autoPump:keyDown('ControlLeft','ControlRight'),pump:keyDown('KeyX'),touch:keyDown('KeyT'),drive:forward(),brake:keyDown('KeyS','ArrowDown'),slide:keyDown('ShiftLeft','ShiftRight'),
  sprint:keyDown('ShiftLeft','ShiftRight'),steer:keyDown('KeyD','ArrowRight')-keyDown('KeyA','KeyQ','ArrowLeft')}
 }
 function sessionFrame(dt){
@@ -696,7 +703,7 @@ function sessionFrame(dt){
   beach.locals.forEach(n=>n.root.visible=s.z<-30)
   book.hud()
  }
- const ground=s.z< -41?floorHeight(s.x,s.z,s.spot):-Infinity
+ const ground=floorHeight(s.x,s.z,s.spot)
  const t=s.t,h=Math.max(ground,s.water(s.x,s.z)),r=riders[chosen],p=prone[chosen],y=h+.009+s.lift
  clock.value=t;uniforms.chase.value=1;wind.value=s.turn+s.skid*.75
  rider.value.set(s.x,h,s.z)
@@ -714,7 +721,7 @@ function sessionFrame(dt){
  const float=a&&!a.spin?Math.sin(Math.PI*k):0
  const flight=s.aerial?T.MathUtils.smoothstep(s.fly,0,.24)*(1-s.landing):0
  const bankAngle=s.standing?-.27*s.rail*(1-.65*s.slip)-.13*slide-.12*snap:.06*s.strokeWeight*Math.sin(s.stroke)
- const diveY=lerp(y,Math.min(y-1.08,-.83),s.depth)
+ const diveY=lerp(y,Math.min(y,Math.max(ground+.14,Math.min(y-1.08,-.83))),s.depth)
  const deckY=s.swimming?s.water(bx,bz)+.015:diveY
  poseAt(r.deck,bx,bz,s.swimming?s.deckAngle:s.h+s.skid+s.revert,deckY,bankAngle,.029+.125*float+.11*Math.abs(snap)-.046*s.impact-(s.dive?.39*Math.sin((1.68-s.dive)*3.74):0))
  if(s.state==='air'){
@@ -753,8 +760,8 @@ function sessionFrame(dt){
   const grab=s.grab*flight
   r.pose(t,weight,s.lift*.38,s.splash+s.load*.71,{age,drive:s.lean,brake:s.load,kick:s.kick,cover:s.cover,
    hand:s.hand*Math.sign(Math.sin(s.h)),bank:r.deck.rotation.z,height:above,
-   rail:s.rail,snap,slide,float,flight,twist:flight*s.spinSpeed/7.2,coil:T.MathUtils.smoothstep(s.charge,0,.4),
-   impact:s.impact,boost:s.boost,grab,grabSide:s.grabSide,width:r.deck.scale.x})
+   rail:s.rail,snap,slide,float,flight,twist:flight*s.spinSpeed/7.2,coil:s.coil,
+   impact:s.impact,extension:s.extension,grab,grabSide:s.grabSide,width:r.deck.scale.x})
   r.blend(T.MathUtils.smoothstep(age,0,.165))
   if(s.hand>.55){
    const tip=r.fingerTip(Math.sin(s.h))
@@ -776,9 +783,18 @@ function sessionFrame(dt){
  $('depth').style.opacity=s.depth*.72
  meters();comboHud()
  document.body.classList.toggle('riding',s.standing)
- visible('pumpKey',s.state==='surf'&&!s.inTube&&!s.busy)
- visible('pump',s.charge>0)
- if(s.charge)$('pump').querySelector('i').style.width=100*s.charge/1.1+'%'
+ visible('pumpKey',s.canPump)
+ visible('lipKey',s.atLip)
+ if(s.atLip)$('lipKey').textContent=s.surfMove
+ const charged=s.pumpMultiplier>1
+ const released=charged&&s.rebound&&s.t-s.rebound.at<.55
+ visible('pump',s.charge>0||released)
+ if(s.charge||released){
+  const meter=$('pump')
+  meter.classList.toggle('automatic',!!s.autoPump||!!released)
+  meter.querySelector('small').textContent=charged?'Poussée ×'+String(s.pumpMultiplier).replace('.',','):'Relance'
+  meter.querySelector('i').style.width=(released?100:100*s.pumpProgress)+'%'
+ }
  $('railKey').textContent=s.aerial?'Grab':'Rail'
  visible('reach',s.inTube)
  $('reach').setAttribute('aria-pressed',String(!!input.touch))
@@ -794,7 +810,10 @@ function sessionFrame(dt){
   if(!readout.hidden)readout.textContent=(peak.tube?'Tube':peak.soup?'Mousse':peak.soft?'Molle':'Vague')+' · '+peak.size.toFixed(1).replace('.',',')+' m au pic'
   $('dial').style.transform='rotate('+(Math.PI-yaw)+'rad)'
  }
- $('action').textContent=s.state==='under'?'Remonter':s.aerial?'En vol':s.onLip?'▲ + Air':s.standing?(s.wave&&(section(s.wave,s.x).z-s.z)/s.wave.width<2.8?'Lèvre':input.slide?'360':'Floater'):s.state==='glide'?'Debout':'Plonger'
+ const action=s.standing?(s.canLaunch?'Saut':s.trickZone==='face'?s.surfMove:''):
+  s.state==='under'?'Remonter':s.state==='recover'?'':s.state==='glide'||s.canRecover(s.local().coming)?'Debout':'Plonger'
+ visible('action',!!action)
+ $('action').textContent=action
  audio.update(s,yaw)
  if(resolution>.73||reflectionIndex++%2===0)mirror()
  renderer.render(scene,camera)

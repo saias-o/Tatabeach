@@ -21,6 +21,11 @@ export const beachX=(x,spot)=>spot===2?clamp(x,-54,125):clamp(x,-97,97)
 export const campZ=spot=>spot===2?-87:spot===5?-78:-64
 export const campAt=spot=>spot===1?camp:huts
 export function elevation(x,z,spot=3){
+ // Continue the beach slope at z = -36, easing into the deep sand bed.
+ if(z> -36){
+  const grade=beachGrade(spot),rise=6.4-8*grade
+  return -6.4+rise*Math.exp(-grade*(z+36)/rise)
+ }
  const shore=(1-smooth(4,8,abs(z+44)))*beachCurve(x,spot)
  return landHeight(x,z,spot)-shore*beachGrade(spot)
 }
@@ -99,16 +104,20 @@ function makeGround(root,spot,shade,mask){
  const north=spot===0
  // Denser near the waterline and the middle of the beach, sparse in the back dunes.
  const torche=spot===2
- const g=torche?new T.PlaneGeometry(450,125,420,150):new T.PlaneGeometry(294,100,300,120)
- g.rotateX(-PI/2);g.translate(torche?78:0,0,torche?-98.5:-86)
+ // Two extra rows of LOD tiles share vertices and normals with the beach.
+ const cols=torche?420:300,landRows=torche?150:120,seaRows=60
+ const g=new T.PlaneGeometry(1,1,cols,landRows+seaRows)
  const pos=g.attributes.position
  for(let i=0;i<pos.count;i++){
-  const u=pos.getX(i)/147,t=Math.max(0,(-36-pos.getZ(i))/100)
-  const x=torche?pos.getX(i):147*Math.sign(u)*Math.pow(Math.abs(u),1.3)+(spot===5?Math.sign(u)*115*Math.pow(Math.abs(u),6):0)
+  const row=Math.floor(i/(cols+1)),u=2*(i%(cols+1))/cols-1
+  const t=Math.max(0,1-row/landRows),v=Math.max(0,(row-landRows)/seaRows)
+  const offshore=45*v+225*v**3
+  const x=torche?78+225*u:Math.sign(u)*(147*abs(u)**1.3+(spot===5?115*abs(u)**6:0))
   const bend=spot===5?27*smooth(126,260,abs(x)):0
-  const z=torche?pos.getZ(i):-36-100*Math.pow(t,1.35)-bend
-  pos.setX(i,x);pos.setZ(i,z)
-  pos.setY(i,elevation(x,z+bend,spot)-(torche?smooth(242,302,x)*10+smooth(133,161,-z)*21:(spot===5?smooth(194,258,abs(x)):smooth(107,145,abs(x)))*14+smooth(112,136,-z-bend)*21))
+  const z=-36-(torche?125*t:100*t**1.35)+offshore
+  const side=torche?smooth(242,302,x)*10:(spot===5?smooth(194,258,abs(x)):smooth(107,145,abs(x)))*14
+  const back=torche?smooth(133,161,-z):smooth(112,136,-z)
+  pos.setXYZ(i,x,elevation(x,z,spot)-side*(1-smooth(0,50,offshore))-21*back,z-bend)
  }
  g.computeVertexNormals()
  const sand=new T.Mesh(g,new T.ShaderMaterial({uniforms:{...uniforms,...surfaces(0,1,2),shade:{value:shade},mask:{value:mask},north:{value:+north},cliff:{value:cliff}},
@@ -247,9 +256,26 @@ function makeGround(root,spot,shade,mask){
     vec3 sky=mix(vec3(.84,.72,.63),vec3(.69,.85,.96),max(summer,north));
     float pool=.46+.54*smoothstep(.22,.6,coarse.g+.34*(micro.a-.5));
     base*=1.-wetMark*.21-.1*film;
-    base=mix(base,sky,wetMark*pool*(.09+.38*grazing)+film*(.09+.23*grazing));
+    base=mix(base,sky,(wetMark*pool*(.09+.38*grazing)+film*(.09+.23*grazing))*(1.-smoothstep(.0,.45,-p.y)));
    }
-   gl_FragColor=vec4(mix(base,mix(vec3(.59,.53,.58),vec3(.79,.88,.95),summer),smoothstep(38.,171.,distance(p,cameraPosition))*.8),1.);
+   if(p.y<0.){
+    // Retain the sand grain in the shallows. Absorb warm colours with
+    // depth and soften the moving caustics with viewing distance.
+    float depth=-p.y;
+    vec2 uv=q*.023;
+    float swell=texture2D(tex,uv+.004*time).g;
+    float coral=texture2D(tex,uv*.64+swell*.033).a;
+    vec2 drift=.011*(texture2D(tex,q*.077-.009*time).ga-.5);
+    float r=texture2D(tex,uv*.81+drift+vec2(.02*swell,.007*time)).b;
+    float sparkle=1.-smoothstep(.0,.13,r);
+    vec3 seabed=mix(vec3(.016,.175,.213),vec3(.04,.53,.55),.66*swell+.26*coral);
+    float water=smoothstep(.0,.82,depth);
+    base*=mix(vec3(1.),vec3(.67,.94,.93),water);
+    base=mix(base,seabed,smoothstep(.0,5.7,depth));
+    base+=vec3(.074,.148,.135)*sparkle*coral*water;
+    base=mix(base,vec3(.0,.14,.23),water*smoothstep(8.,34.,distance(p,cameraPosition)));
+   }
+   gl_FragColor=vec4(mix(base,mix(vec3(.59,.53,.58),vec3(.79,.88,.95),summer),smoothstep(38.,171.,distance(p,cameraPosition))*.8*smoothstep(-1.,0.,p.y)),1.);
   }`}))
  root.add(sand)
  return terrainDetail(g)

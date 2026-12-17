@@ -46,8 +46,9 @@ function ride(seed){
   tick(70)
   tick(60,1)
   for(let j=0;j<250&&!s.hint().includes('Off the lip');j++)tick()
-  if(s.hint().includes('Off the lip'))s.act('Space')
-  tick(55)
+  assert(s.hint().includes('Off the lip'))
+  s.act('KeyE');tick(55)
+  assert.equal(s.trick?.name,'Off the lip')
  }
 }
 for(let i=0;i<6;i++){

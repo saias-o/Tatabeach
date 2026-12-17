@@ -12,11 +12,11 @@ const originals=[
   ['Lire la barre','canard',1,120,'Passe sous une vague qui déferle.','Fais demi-tour avec R et avance vers l’eau. Appuie sur E au bord pour rejoindre le pic, puis maintiens Z pour ramer. Quand la mousse arrive, plonge avec Espace un peu avant la crête.'],
   ['Le bon moment','takeoff',1,190,'Prends une vague et lève-toi.','Attends une vague au pic. Fais demi-tour avec R et rame vers la plage. Quand tu sens la poussée, appuie sur Espace.'],
   ['La ligne','trim',12,270,'Longe la vague sur 12 m au total.','Une fois debout, tourne avec Q ou D pour longer la face. Regarde vers l’épaule, la partie encore lisse.'],
-  ['Au sommet','lip',1,360,'Réussis un off the lip.','Avec de la vitesse, remonte vers la crête. Quand le nez de ta planche atteint la lèvre, appuie sur Espace et relâche la direction.']
+  ['Au sommet','lip',1,360,'Réussis un off the lip.','Avec de la vitesse, remonte vers la crête. Quand le nez de ta planche atteint la lèvre, appuie sur E et relâche la direction.']
  ],[
   ['Première marée','takeoff',2,220,'Prends deux vagues à Quiberon.','Les séries sont plus rapprochées ici. Rame sans te précipiter et attends de sentir la poussée avant de te lever.'],
   ['Dérive contrôlée','slide',2,310,'Cumule 2 s de glisse latérale.','Sur la face, maintiens Maj en amorçant un virage. Relâche avant de perdre trop de vitesse.'],
-  ['La côte sauvage','lip',2,460,'Réussis deux off the lip.','Remonte vers la lèvre avec de la vitesse et pivote avec Espace. Tu peux prendre plusieurs vagues.']
+  ['La côte sauvage','lip',2,460,'Réussis deux off the lip.','En longeant la vague, tourne avec Q ou D vers la crête. Dès que « Off the lip » apparaît, appuie sur E sans Maj ni S, puis relâche la direction. Les deux virages peuvent se faire sur des vagues différentes.']
  ]]
 const [reef,coast]=originals
 const tube=['Dans le bleu','tube',1,390,'Reste 1 s dans un tube et ressors debout.','Au pic, guette la mention « Vague à tube ». Tourne-toi vers la plage avec R, rame puis lève-toi avec Espace. Vire avec Q ou D. Relâche quand la planche longe la plage et garde cette ligne sous la lèvre. Ressors debout par l’ouverture.']
@@ -25,14 +25,14 @@ export const lessons=[
  [reef[0],...coast],
  [tube,touch,['Les bancs de sable','trim',28,360,'Longe la vague sur 28 m.','Accumule de la distance le long de la plage avec Q ou D.']],
  [['Le vent du large','slide',3,370,'Cumule 3 s de dérapage.','Maintiens Maj dans le virage puis relâche pour reprendre de la vitesse.'],
- ['La pointe','lip',2,480,'Réussis deux off the lip.','Remonte vers la crête et appuie sur Espace quand la lèvre se présente.'],['Sous la voûte','tube',1,530,tube[4],tube[5]]],
+ ['La pointe','lip',2,480,'Réussis deux off the lip.','Remonte vers la crête et appuie sur E quand la lèvre se présente.'],['Sous la voûte','tube',1,530,tube[4],tube[5]]],
  [...reef,['Le rideau de verre','touch',1,650,touch[4],touch[5]]],
  [['Praia do Norte','takeoff',3,480,'Prends trois vagues à Nazaré.','Rame vers la plage avant la crête et appuie sur Espace quand la vague te porte.'],
  ['À pleine vitesse','trim',50,610,'Longe les vagues sur 50 m.','Garde ton élan sur la face. Les distances de plusieurs vagues se cumulent.'],
  ['Le phare','touch',1,850,touch[4],touch[5]]],
  [['Au-dessus du reef','floater',1,650,'Réussis un floater.','Longe la face avec Q ou D. Appuie sur Espace quand la mention Floater apparaît et laisse la planche revenir sous la lèvre.'],
  ['La porte bleue','tube',2,800,'Ressors debout de deux tubes de Pipeline.',tube[5]],
- ['Six horizons','grab',1,1050,'Réceptionne un aérien avec grab.','Lance un floater. Au sommet, appuie sur Z + Espace, puis maintiens Maj en vol pour attraper la planche. Relâche avant de toucher l’eau et reste debout.'] ]
+ ['Six horizons','grab',1,1050,'Réceptionne un aérien avec grab.','Lance un floater. Au sommet, appuie sur Espace, puis maintiens Maj en vol pour attraper la planche. Relâche avant de toucher l’eau et reste debout.'] ]
 ]
 export class Career{
  constructor(storage){
@@ -92,13 +92,14 @@ export class Career{
   d.spot=i;this.save();return true
  }
  watch(s,dt){
-  if(this.session!==s){this.session=s;this.paid=new Set();this.start=-1;this.kick=0;this.dived=null;this.lastTrick=null}
+  if(this.session!==s){this.session=s;this.paid=new Set();this.start=-1;this.dived=null;this.lastTrick=null}
   const nearest=s.dive&&this.assigned&&this.task?.[1]==='canard'?s.local().best:null
   if(s.dive&&s.depth>.42&&nearest&&Math.abs(nearest.d)<.8&&nearest.broken>.27&&this.dived!==nearest.w){
    this.dived=nearest.w;this.advance('canard')
   }
   if(s.trick&&s.trick!==this.lastTrick){
    this.lastTrick=s.trick
+   if(s.trick.family==='lip')this.advance('lip')
    if(s.trick.family==='Floater')this.advance('floater')
    if(s.trick.grab)this.advance('grab')
   }
@@ -108,7 +109,6 @@ export class Career{
     if(s.tubeExit.touch)this.advance('touch')
    }
    if(this.start!==s.start){this.start=s.start;this.advance('takeoff')}
-   if(this.kick>0&&!s.kick)this.advance('lip')
    if(Math.abs(Math.sin(s.h))>.71)this.advance('trim',Math.abs(s.vx)*dt)
    if(Math.abs(s.skid)>.25)this.advance('slide',dt)
    if(s.t-s.start>=2&&!this.paid.has(s.wave)){
@@ -116,6 +116,5 @@ export class Career{
     s.notice('Session sponsorisée  ·  +40 €',1.45)
    }
   }
-  this.kick=s.kick
  }
 }

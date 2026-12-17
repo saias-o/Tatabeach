@@ -37,10 +37,26 @@ const esbuild=require('esbuild'),{chromium}=require('playwright-core')
     }
     frames++
    }
-   return {bones:bones.length,vertices:w.count,triangles:g.index.count/3,err,maxDrift,gripError,frames}
+   // Exercise the deep squat and full extension with both feet planted,
+   // including the shorter rider leaning through a loaded turn.
+   const hips=[]
+   for(const turn of [0,-3,3])for(const [coil,extension] of [[0,0],[1,0],[0,1]]){
+    a.surf(1,turn,0,0,{coil,extension,rail:turn/3,drive:1})
+    a.root.updateMatrixWorld(true)
+    if(!turn)hips.push(bones[1].getWorldPosition(v).y)
+    for(const k of [4,8]){
+     bones[k].getWorldPosition(v)
+     maxDrift=Math.max(maxDrift,Math.hypot(v.x-.016,v.y-.129,v.z-(k===4?.389:-.29)))
+    }
+   }
+   return {bones:bones.length,vertices:w.count,triangles:g.index.count/3,err,maxDrift,gripError,frames,hips}
   })
  })
  console.log(results)
- for(const r of results){assert.equal(r.bones,55);assert(r.err<.001);assert(r.maxDrift<.006);assert(r.gripError<.025)}
+ for(const r of results){
+  assert.equal(r.bones,55);assert(r.err<.001);assert(r.maxDrift<.006);assert(r.gripError<.025)
+  const [trim,low,high]=r.hips
+  assert(trim-low>.24&&high-trim>.12)
+ }
  }finally{await b.close()}
 })()
