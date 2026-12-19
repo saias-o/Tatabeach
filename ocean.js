@@ -38,11 +38,11 @@ function noiseMap(){
  t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipMapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true
  return t
 }
-export const uniforms={pipeline:{value:0},relief:{value:1},summer:{value:0},coastal:{value:0},brittany:{value:0},tex:{value:noiseMap()},time:clock,run:travel,sun:{value:sun},player:rider,turn:wind,chase:{value:0}}
+export const uniforms={mundaka:{value:0},east:{value:0},pipeline:{value:0},relief:{value:1},summer:{value:0},coastal:{value:0},brittany:{value:0},tex:{value:noiseMap()},time:clock,run:travel,sun:{value:sun},player:rider,turn:wind,chase:{value:0}}
 const common=`
 uniform sampler2D tex,cloudAtlas;
 uniform vec3 sun,player;
-uniform float time,run,turn,chase,summer,pipeline;
+uniform float time,run,turn,chase,summer,pipeline,east,mundaka;
 ${fogShader}
 float fb(vec2 p){return texture2D(tex,p).g;}
 float fine(vec2 p){return texture2D(tex,p).a;}
@@ -104,7 +104,7 @@ export function makeWorld(scene){
     }
    }
    // Distant Pacific islands, continuous across the panorama seam.
-   if(h<.24 && d.y>-.15){
+   if(east<.5 && mundaka<.5 && h<.24 && d.y>-.15){
     for(int j=0;j<3;j++){
      float a=float(j);
      vec2 q=d.xz;
@@ -131,6 +131,25 @@ export function makeWorld(scene){
     vec3 daylight=mix(clear,vec3(.98,.995,1.)*(.92+.08*shaft),.91*cloud);
     daylight+=vec3(1.,.96,.79)*(.36*exp(-5.*m)+.69*exp(-22.*m)+disk);
     col=mix(col,daylight,summer);
+   }
+   if(east>.5){
+    float bank=smoothstep(.35,.91,cover)*aerial;
+    if(east<1.5){
+     vec3 dawn=mix(vec3(1.,.71,.56),vec3(.188,.514,.764),smoothstep(.0,.54,h));
+     dawn=mix(dawn,mix(vec3(1.,.81,.69),vec3(.7,.674,.773),bank),bank);
+     col=mix(col,dawn,.68)+vec3(1.,.59,.23)*(.55*exp(-m*3.7)+.62*exp(-m*16.)+disk);
+    }else{
+     vec3 front=mix(vec3(.824,.847,.816),vec3(.17,.409,.634),smoothstep(.0,.44,h));
+     front=mix(front,mix(vec3(1.,.93,.84),vec3(.32,.435,.57),bank),bank);
+     col=mix(col,front,.57)+vec3(1.,.79,.52)*(.35*exp(-m*5.)+disk);
+    }
+   }
+   if(mundaka>.5){
+    float bank=smoothstep(.22,.96,cover)*aerial;
+    vec3 clear=mix(vec3(.99,.88,.71),vec3(.16,.47,.74),1.-exp(-5.4*h));
+    vec3 clouds=mix(vec3(1.,.96,.84),vec3(.57,.68,.77),smoothstep(.42,.99,cover)*aerial);
+    col=mix(col,mix(clear,clouds,bank),.77);
+    col+=vec3(1.,.78,.44)*(.46*exp(-m*3.4)+.74*exp(-m*14.)+disk);
    }
    // Seabirds gliding in the updraft
    for(int i=0;i<5;i++){
@@ -214,6 +233,15 @@ export function makeWorld(scene){
   shallow=mix(shallow,vec3(.025,.763,.746),summer);
   deep=mix(deep,vec3(.003,.199,.363),summer);
   float scatter=sat(.24+.54*height+.5*(b.g-.5)+.22*(a.g-.5)+.13*N.y);
+  if(east>1.5){shallow=vec3(.074,.525,.489);deep=vec3(.018,.169,.252);}
+  if(mundaka>.5){
+   // An oblique sandbank, with a deeper channel running past the harbour.
+   float sand=1.-smoothstep(7.,41.,abs(world.z-.39*world.x-10.+6.*(b.g-.5)));
+   sand*=1.-smoothstep(9.,33.,world.x);
+   deep=mix(vec3(.018,.138,.212),vec3(.018,.276,.29),sand);
+   shallow=mix(vec3(.043,.49,.45),vec3(.109,.721,.594),max(height,sand));
+   scatter=sat(scatter+.09*sand+.2*height);
+  }
   if(pipeline>.5){
    vec4 shelf=texture2D(tex,world.xz*.0067+vec2(.1,.3));
    float sand=1.-smoothstep(-39.,12.,world.z+9.*(shelf.g-.5));
@@ -256,6 +284,17 @@ export function makeWorld(scene){
   col*=1.-.15*smoothstep(5.92,6.85,p.x)*(1.-smoothstep(7.,8.,p.x));
   float shadow=exp(-sq(path*2.5)-sq(wakeZ*.9))*exp(-max(0.,player.y-world.y)*2.);
   col*=1.-shadow*.64;
+  if(east>.5&&east<1.5&&world.z<71.){
+   // Pair of piles every four metres, following the changes in deck width.
+   float bay=4.*floor(world.z*.25+.5);
+   float span=bay>=52.?7.:bay<=-12.?6.:3.;
+   vec2 pier=vec2(abs(world.x-34.)-span,world.z-bay);
+   float shade=(1.-smoothstep(-.35,1.1,abs(world.x-31.)-span))*(1.-smoothstep(64.,67.,world.z));
+   col*=1.-.39*shade;
+   float ring=length(pier)+.58*(a.g-.5);
+   float wash=(1.-smoothstep(.29,.98,ring))*(1.-step(65.,bay));
+   col=mix(col,vec3(.88,.947,.951),wash*smoothstep(.16,.71,b.a+.29*lace));
+  }
   col=mix(seaMist(col,world),col,summer*.8);
   col=mix(col,col*vec3(.79,.88,1.)+vec3(.011,.018,.036),brittany);
   gl_FragColor=vec4(col,1.);

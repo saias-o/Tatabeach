@@ -21,9 +21,11 @@ vec3 profile(vec4 w,float x){
  float z=w.x+.0024*u*u+.48*sin(.14*u+w.z);
  float shoal=1.-smoothstep(10.+${O}+14.*soup,45.+${O}+14.*soup,z);
  float energy=(1.-smoothstep(52.,135.,abs(u)))*smoothstep(-44.,-22.,z);
+ if(mundaka>.5)energy*=1.-smoothstep(13.,36.,x);
  float spent=soup*(1.-smoothstep(-29.,-8.+${O},z));
  float h=w.w*energy*(.44+.56*shoal)*(1.-.06*(1.-cos(.21*u+w.z))*smoothstep(0.,18.,abs(u)))*(1.-.42*spent);
- float foam=shoal*energy*smoothstep(0.,1.3,h)*(.33+.67*smoothstep(-8.,4.,lead-z-mix(.45,.16,soup)*abs(u)));
+ float peel=mundaka>.5?6.-.52*u:.45*abs(u);
+ float foam=shoal*energy*smoothstep(0.,1.3,h)*(.33+.67*smoothstep(-8.,4.,lead-z-mix(peel,.16*abs(u),soup)));
  return vec3(z,h,foam);
 }
 vec2 surface(vec2 p){
@@ -55,8 +57,8 @@ vec2 surface(vec2 p){
 // A foam puff: a lit ball with a frayed outline and darker pores.
 const puff=`
  uniform sampler2D tex;
- uniform float time,summer,brittany;
- uniform vec3 sun;
+ uniform float time,summer,brittany,mundaka,barrelCover;
+ uniform vec3 sun,player;
  varying float opacity,r,rad;
  varying vec3 light,centre,ground;
  ${fogShader}
@@ -73,6 +75,15 @@ const puff=`
   vec3 right=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);
   vec3 up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);
   vec3 at=centre+(right*p.x+up*p.y)*rad;
+  // The translucent curtain should hide spray from distant breakers.
+  if(mundaka>.5)alpha*=1.-barrelCover*smoothstep(18.,36.,distance(player,at));
+  // Keep the take-off visible through spray blowing across the camera.
+  if(mundaka>.5&&distance(cameraPosition,at)<10.){
+   vec3 view=player+vec3(0.,.48,0.)-cameraPosition;
+   vec3 delta=at-cameraPosition;
+   float t=clamp(dot(view,delta)/max(.01,dot(view,view)),0.,1.);
+   alpha*=mix(.12,1.,smoothstep(.5,1.52,length(delta-t*view)));
+  }
   float water=ground.x+dot(ground.yz,at.xz-centre.xz);
   float above=(at.y-water)*inversesqrt(1.+dot(ground.yz,ground.yz));
   alpha*=smoothstep(.0,.45*rad+.05,above);
@@ -126,6 +137,7 @@ export function createBreak(scene,hero){
    vec3 sc=barrelSkin(world.x,skinFace.x,N,V,sa,sb,se,sst,svn,sl,sn,sg);
    col=mix(col,mix(sc,vec3(.72,.877,.96),.67*smoothstep(26.,110.,dist)),skinFace.y);
   }
+  vec3 faceTint=col;
   // Sun glints`)
  .replace('col+=vec3(.21,.42,.42)*(filaments*.31+lace*.31)','col+=(1.-skinFace.y)*vec3(.21,.42,.42)*(filaments*.31+lace*.31)')
  .replace('vec2(p.x+t*.74,p.y-run*.78)','vec2(p.x+.32*t,p.y+.92*t)')
@@ -140,8 +152,10 @@ export function createBreak(scene,hero){
   float holes=mix(.72,1.,smoothstep(.02,.16,cells))*mix(.8,1.,smoothstep(.03,.2,pores));
   float thick=sat(lip*1.6);
   foam=sat(foam*mix(.78,1.08,holes)+thick*.22*holes)*(1.-.85*skinFace.y*(1.-.15*wake));
-  if(hasRocks>.5&&p.x>56.&&p.x<120.&&p.y>-56.&&p.y<40.){
-   float edge=texture2D(rockFoam,(p-vec2(56.,-56.))/vec2(64.,128.)).r;
+  vec2 bankUV=(p-(mundaka>.5?vec2(15.,-41.):vec2(56.,-56.)))/vec2(64.,128.);
+  if(hasRocks>.5&&bankUV.x>0.&&bankUV.x<1.&&bankUV.y>0.&&bankUV.y<(mundaka>.5?1.:.75)){
+   float edge=texture2D(rockFoam,bankUV).r;
+   if(mundaka>.5)edge*=smoothstep(.0,.06,bankUV.x)*(1.-smoothstep(.9,1.,bankUV.x));
    float pulse=.5+.5*sin(t*1.72+edge*8.+p.y*.28+b.g);
    float wash=smoothstep(.36,.97,edge+.11*pulse+.26*thick+.45*(b.g-.5));
    foam=max(foam,wash*holes*sat(.42+.33*pulse+.82*(c.g-.41)+.56*(a.a-.47)+filaments*.39));
@@ -154,7 +168,10 @@ export function createBreak(scene,hero){
   col+=vec3(.18,.27,.28)*smoothstep(.0,.35,foam)*(1.-smoothstep(.35,.8,foam))*.4;`)
  .replace('col*=1.-.15*smoothstep(5.92,6.85,p.x)*(1.-smoothstep(7.,8.,p.x));','col+=vec3(.017,.044,.023)*smoothstep(.2,1.,height);')
  .replace('float height=sat(world.y/4.2);','float height=sat(world.y/5.4);')
- .replace('col=mix(seaMist(col,world)', `float coverage=1.;
+ .replace('col=mix(seaMist(col,world)', `
+  // Ease surface glitter and foam out as the wall rises into the lip.
+  if(mundaka>.5)col=mix(col,faceTint,smoothstep(-.095,.0,skinFace.x)*smoothstep(.25,1.,skinFace.y));
+  float coverage=1.;
   if(world.z< -27.&&world.z> -90.)washColor(world,N,fres,col,coverage);
   if(coverage<.01)discard;
   col=mix(seaMist(col,world)`)
@@ -326,6 +343,7 @@ export function createBreak(scene,hero){
     vec3 mid=profile(w,w.y);
     float span=clamp(20.+(9.+${O}-mid.x)*1.75,17.,72.);
     float x=w.y+(q.z*2.-1.)*(span+5.);
+    if(mundaka>.5)x=w.y+15.-q.z*91.;
     vec3 s=profile(w,x);
     float c=curl(x,w,s);
     if(c<.03){hide();return;}
@@ -351,6 +369,12 @@ export function createBreak(scene,hero){
      p=vec3(x+(e-.5)*.8,s.y+1.05+.3*v+a*(.8+1.3*j)-a*a*1.6,s.x-1.9+1.4*v+a*(2.6+3.4*j));
      size=.05+.2*j*j;
      opacity=c*smoothstep(0.,.1,a)*(1.-a)*.6;
+     if(mundaka>.5){
+      p.y+=.39+.72*v+.48*a*j;
+      p.z-=1.12;
+      size*=1.8;
+      opacity*=.88*(1.-smoothstep(.54,.96,a));
+     }
     }
     float magnitude=mix(.43,1.12,smoothstep(.8,6.,s.y));
     size*=magnitude;

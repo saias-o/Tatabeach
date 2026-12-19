@@ -1,5 +1,7 @@
 import {terrainDetail,grassDetail} from './detail.js'
 import {seaside} from './seaside.js'
+import {eastCoast} from './eastcoast.js'
+import {mundaka} from './mundaka.js'
 import {pipeline} from './pipeline.js'
 import {torche,nazare} from './landmarks.js'
 import {stoneField} from './stones.js'
@@ -17,7 +19,7 @@ import {shoreUniforms} from './swash.js'
 const V=T.Vector3,C=T.Color,{sin,cos,abs,PI}=Math
 export const huts=[{x:-15,id:'home',name:'Ma cabane',paint:0x228787},{x:0,id:'coach',name:'Coach',paint:0xde5e32},{x:15,id:'shop',name:'Atelier',paint:0x27618a}]
 const camp=huts.map(h=>({...h,x:h.x-47}))
-export const beachX=(x,spot)=>spot===2?clamp(x,-54,125):clamp(x,-97,97)
+export const beachX=(x,spot)=>spot===2?clamp(x,-54,125):spot===8?clamp(x,-67,22):clamp(x,-97,97)
 export const campZ=spot=>spot===2?-87:spot===5?-78:-64
 export const campAt=spot=>spot===1?camp:huts
 export function elevation(x,z,spot=3){
@@ -30,6 +32,19 @@ export function elevation(x,z,spot=3){
  return landHeight(x,z,spot)-shore*beachGrade(spot)
 }
 function landHeight(x,z,spot){
+ if(spot===8){
+  const t=-z-44
+  const bank=smooth(24,36,t)*3.1+smooth(41,67,t)*(5+.76*sin(x*.13))
+  const dune=smooth(22,39,-x)*smooth(9,24,t+2*sin(.24*x))*(1.9+.6*cos(x*.42+.21*z))
+  return Math.min(t*.125,1.43)+bank+dune
+ }
+ if(spot===6||spot===7){
+  const t=-z-44,shore=Math.min(t*.125,1.43)
+  if(spot===6)return shore+smooth(24,40,t+2*sin(.19*x))*(1.6+.26*sin(.5*x+z*.37))
+  const dune=t+2.6*sin(.16*x)+1.2*sin(.38*x)
+  const front=smooth(7,19,dune)*(1-smooth(20,33,dune))*smooth(18,26,abs(x))
+  return shore+front*(2+.57*cos(x*.21)+.38*sin(x*.31+z*.55))+smooth(23,36,t)*(2.2+.49*cos(x*.22+z*.28))
+ }
  if(spot===1){
   const u=Math.min(1,Math.max(0,(-z-70)/11.25))
   const stairs=[-76,-17,27,73].some(a=>abs(a-x)<2.13)
@@ -74,7 +89,7 @@ function bakeShade(geo,land,spot,stones,front,marks){
   c.beginPath()
   for(let j=i;j<i+9;j+=3){
    const h=Math.max(0,p[j+1]-elevation(p[j],p[j+2],spot))
-   const x=(p[j]-.76*h+80)*12.8,z=(p[j+2]+1.42*h+116)*12.8
+   const x=(p[j]+(spot===8?1.13:-.76)*h+80)*12.8,z=(p[j+2]+(spot===8?-1.76:1.42)*h+116)*12.8
    if(j===i)c.moveTo(x,z);else c.lineTo(x,z)
   }
   c.closePath();c.fill()
@@ -88,7 +103,7 @@ function bakeShade(geo,land,spot,stones,front,marks){
    c.beginPath()
    for(let j=i;j<i+3;j++){
     const u=p.getX(a[j]),v=p.getZ(a[j]),h=Math.max(0,p.getY(a[j])-elevation(u,v,spot))
-    const x=(u-.51*h+80)*12.8,z=(v+.58*h+116)*12.8
+    const x=(u+(spot===8?1.13:-.51)*h+80)*12.8,z=(v+(spot===8?-1.76:.58)*h+116)*12.8
     if(i===j)c.moveTo(x,z);else c.lineTo(x,z)
    }
    c.fill()
@@ -115,7 +130,7 @@ function makeGround(root,spot,shade,mask){
   const x=torche?78+225*u:Math.sign(u)*(147*abs(u)**1.3+(spot===5?115*abs(u)**6:0))
   const bend=spot===5?27*smooth(126,260,abs(x)):0
   const z=-36-(torche?125*t:100*t**1.35)+offshore
-  const side=torche?smooth(242,302,x)*10:(spot===5?smooth(194,258,abs(x)):smooth(107,145,abs(x)))*14
+  const side=torche?smooth(242,302,x)*10:(spot===5?smooth(194,258,abs(x)):spot===8&&x<0?smooth(70,101,-x):smooth(107,145,abs(x)))*14
   const back=torche?smooth(133,161,-z):smooth(112,136,-z)
   pos.setXYZ(i,x,elevation(x,z,spot)-side*(1-smooth(0,50,offshore))-21*back,z-bend)
  }
@@ -133,7 +148,7 @@ function makeGround(root,spot,shade,mask){
   }`,
  fragmentShader:`
   ${shoreUniforms}
-  uniform float north,time,summer,coastal,cliff,pipeline;
+  uniform float north,time,summer,coastal,cliff,pipeline,east,mundaka;
   uniform sampler2D tex,shade,mask;
   ${slots(0,1,2)}
   uniform vec3 player;
@@ -151,10 +166,19 @@ function makeGround(root,spot,shade,mask){
    if(torche)grass=smoothstep(90.,100.,-p.z+3.*sin(.049*p.x)+1.4*sin(.17*p.x)+6.*(a.g-.5)+2.*b.a);
    vec3 base=mix(vec3(.905,.722,.51),vec3(.785,.72,.585),north);
    if(pipeline>.5)base=vec3(1.,.817,.562);
+   if(mundaka>.5){
+    base=vec3(.994,.823,.59);
+    grass=smoothstep(56.,69.,-p.z+6.*(a.g-.5)+2.*b.g)*smoothstep(20.,32.,abs(p.x)+max(0.,-p.z-66.)*2.);
+   }
    if(coastal>.5){
     grass*=smoothstep(68.,77.,-p.z)*.81;
     if(-p.z>81.)grass=0.;
     base=vec3(.99,.835,.602);
+   }
+   if(east>.5){
+    float drift=-p.z+2.6*sin(.16*p.x)+1.2*sin(.38*p.x)+5.*(a.g-.5)+2.*b.g;
+    base=east<1.5?vec3(1.,.836,.64):vec3(.923,.8,.632);
+    grass=east<1.5?smoothstep(69.,78.,drift):smoothstep(54.,65.,drift)*smoothstep(18.,26.,abs(p.x)+max(0.,-p.z-69.)*3.)*(.63+.34*a.g);
    }
    base*=.79+.18*a.g+.15*b.a+.048*b.r;
    base*=.76+.24*smoothstep(-.05,.74,p.y+.13*a.g);
@@ -298,10 +322,10 @@ function shadeBlob(r){
   fragmentShader:`varying vec2 v;void main(){gl_FragColor=vec4(.06,.046,.09,.5*(1.-smoothstep(.07,.5,distance(v,vec2(.5)))));}`})
  const shadow=new T.Mesh(geo,m);shadow.rotation.x=-PI/2;return shadow
 }
-export function makeIsland(spot){
+export function makeIsland(spot,renderer){
  const north=spot===0,huts=campAt(spot),tahiti=spot===3
  const lac=spot===1
- const hawaii=spot===5,atlantic=!tahiti&&!north&&!hawaii
+ const hawaii=spot===5,atlantic=spot<6&&!tahiti&&!north&&!hawaii
  let seed=north?721:495
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const root=new T.Group(),b=batch(),walls=[],locals=[]
@@ -406,9 +430,9 @@ export function makeIsland(spot){
  }
  const front=[]
  if(atlantic)front.push(seaside(root,spot,height,walls))
- const marks=hawaii?pipeline(root,height,walls,stones):spot===2?torche(root,height,walls,stones):spot===4?nazare(root,height,walls,stones):null
+ const marks=spot===8?mundaka(root,height,walls,stones,renderer):spot===6||spot===7?eastCoast(root,spot,height,walls,stones):hawaii?pipeline(root,height,walls,stones):spot===2?torche(root,height,walls,stones):spot===4?nazare(root,height,walls,stones):null
  if(marks)front.push(...marks.meshes)
- if(!lac&&!hawaii&&spot!==2)for(let i=0;i<125;i++){
+ if(spot<6&&!lac&&!hawaii&&spot!==2)for(let i=0;i<125;i++){
   const x=(rnd()-.5)*217,z=-51-rnd()*53
   if(spot===4&&(x>46||z> -79))continue
   if(!tahiti&&(z<-88||Math.hypot(x-16,z+92)<4))continue
@@ -442,7 +466,16 @@ export function makeIsland(spot){
   }
  }
  const grassStart=b.idx.length
- if(!lac&&!hawaii&&spot!==2)for(let i=0;i<3600;i++){
+ if(spot===7)for(let i=0;i<4200;i++){
+  const x=(rnd()-.5)*208,z=-54-22*rnd()+2.6*sin(.16*x)+1.2*sin(.38*x)
+  if(abs(x)<22||abs(x+30)<5&&z<-68||sin(x*.6-z*.4)+cos(z*1.1)<-.55)continue
+  const p=new V(x,height(x,z)-.06,z)
+  for(let j=0;j<7;j++){
+   const a=j*2.4,h=.21+rnd()**2*.63
+   b.tri(p,p.clone().add(new V(.065*sin(a),.02,.083*cos(a))),p.clone().add(new V(.26*cos(a)+.21*h,h,.24*sin(a))),new C(j%3?0xb7af5f:0x859451).multiplyScalar(.64+.62*rnd()))
+  }
+ }
+ if(spot<6&&!lac&&!hawaii&&spot!==2)for(let i=0;i<3600;i++){
   const x=(rnd()-.5)*204,z=-51-rnd()*40
   if(north&&z<-76||spot===4&&(z> -73||x>46))continue
   if(z>-70&&abs(x)<21&&(z>-56||abs(abs(x)-7.5)>1.65))continue
@@ -462,7 +495,7 @@ export function makeIsland(spot){
   }
  }
  // Tide pools along the margins of the playable beach.
- if(!lac&&!hawaii&&spot!==2&&spot!==4)for(const side of [-1,1])for(const [x,z,r] of [[29,-48,1.53],[31,-47,1.15],[28,-46,.66],[34,-44,1.74],[37,-45,.71],[33,-49,.95],[54,-46,2.1],[55,-44,1.35]]){
+ if(spot<6&&!lac&&!hawaii&&spot!==2&&spot!==4)for(const side of [-1,1])for(const [x,z,r] of [[29,-48,1.53],[31,-47,1.15],[28,-46,.66],[34,-44,1.74],[37,-45,.71],[33,-49,.95],[54,-46,2.1],[55,-44,1.35]]){
   stones.add(side*x,height(side*x,z),z,r)
   walls.push([side*x,z,.82*r,.82*r])
  }

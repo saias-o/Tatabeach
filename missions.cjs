@@ -1,24 +1,48 @@
 const assert=require("node:assert/strict")
 const src=['career','session'].map(p=>require('fs').readFileSync(p+'.js','utf8').replaceAll('export ','')).join('\n')
-const {Career,Session,boards}=require('node:vm').runInNewContext(src+'\n;({Career,Session,boards})')
+const {Career,Session,boards,spots}=require('node:vm').runInNewContext(src+'\n;({Career,Session,boards,spots})')
 const store={getItem(k){return this[k]},setItem(k,v){this[k]=v}}
+// A six-spot journal keeps its boards, visits and partially completed lesson.
+const old=new Career(store).data
+for(const key of ['access','stages','active','progress'])old[key].length=6
+old.access[1]=old.active[1]=true
+old.spot=1;old.stages[1]=2;old.progress[1]=8
+const migrated=new Career({getItem:()=>JSON.stringify(old)})
+assert.equal(migrated.value,8)
+assert.equal(migrated.task[1],'trim')
+assert(migrated.assigned&&migrated.data.access[1])
+for(const i of [6,7,8]){
+ assert.equal(migrated.data.access[i],false)
+ assert.equal(migrated.data.stages[i],0)
+ assert.equal(migrated.data.active[i],false)
+ assert.equal(migrated.data.progress[i],0)
+}
+const eight=new Career(null).data
+for(const key of ['access','stages','active','progress'])eight[key].length=8
+eight.access.fill(true);eight.spot=7;eight.stages[7]=1;eight.active[7]=true;eight.progress[7]=1
+const fromHatteras=new Career({getItem:()=>JSON.stringify(eight)})
+assert.equal(fromHatteras.task[1],'tube')
+assert.equal(fromHatteras.value,1)
+assert(fromHatteras.assigned&&!fromHatteras.data.access[8])
+assert.equal(fromHatteras.data.stages[8],0)
 let c=new Career(store)
 assert(!c.travel(1)&&!c.travel(3)&&!c.boardAction(1))
 function ride(seed){
  const s=new Session(seed,c.board,c.spot)
  const tick=(n=1,steer=0,drive=0,slide=0)=>{
   for(let i=0;i<n;i++){
-   s.step(1/90,{steer,drive,slide,brake:0})
+   s.step(1/90,{steer,drive,slide,brake:0,autoPump:c.task[1]==='pump'})
    c.watch(s,1/90)
   }
  }
- if(['tube','touch'].includes(c.task[1])){
+ if(['tube','touch','left'].includes(c.task[1])){
   for(let i=0;i<2060&&!c.done;i++){
    const w=s.local().coming
    if(w?.w.tube&&w.d<12&&s.h===Math.PI)s.act('KeyR')
    if(s.state==='paddle'&&!w?.w.tube&&w?.d<5&&s.h===Math.PI)s.act('Space')
    if(s.state==='glide'&&s.t-s.start>.28)s.act('Space')
-   s.step(1/90,{drive:+(!s.standing&&(s.h>Math.PI||!w?.w.tube)),brake:0,steer:+(s.standing&&s.t-s.start<.91),slide:0,touch:s.inTube&&c.task[1]==='touch'})
+   const steer=s.standing&&s.t-s.start<.91?(s.wave.left?-1:1):0
+   s.step(1/90,{drive:+(!s.standing&&(s.h>Math.PI||!w?.w.tube)),brake:0,steer,slide:0,touch:s.inTube&&c.task[1]==='touch'})
    c.watch(s,1/90)
   }
   return
@@ -41,6 +65,7 @@ function ride(seed){
   }else tick(180)
  }
  else if(c.task[1]==='slide')tick(260,0,1,1)
+ else if(c.task[1]==='pump')tick(430)
  else if(c.task[1]==='trim')tick(240)
  else{
   tick(70)
@@ -51,7 +76,7 @@ function ride(seed){
   assert.equal(s.trick?.name,'Off the lip')
  }
 }
-for(let i=0;i<6;i++){
+for(let i=0;i<spots.length;i++){
  if(i){
   assert(c.travel(i))
   assert(!c.travel(i))

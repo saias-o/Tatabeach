@@ -152,10 +152,10 @@ export function reef(){
 }
 // A 32 KiB distance mask evaluated once at beach creation. Both the foam and
 // the collision check use the same low-water contour, independent of LOD.
-export function washMap(rocks){
+export function washMap(shoreline,x0=56,z0=-56){
  const data=new Uint8Array(128*256)
- for(const rock of rocks)for(const [x,z] of rock.userData.shoreline){
-  const u=(x-56)*2,v=(z+56)*2
+ for(const [x,z] of shoreline){
+  const u=(x-x0)*2,v=(z-z0)*2
   for(let j=Math.max(0,Math.floor(v)-16);j<=Math.min(255,v+16);j++)
    for(let i=Math.max(0,Math.floor(u)-16);i<=Math.min(127,u+16);i++){
     const weight=255-16*Math.hypot(i+.5-u,j+.5-v)

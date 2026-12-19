@@ -5,11 +5,18 @@ const O=outside.toFixed(2)
 
 // Matched to curlAt in session.js. The lower face remains the navigable heightfield.
 export const shape=`
-uniform float hollow[9],widths[9];
+uniform float hollow[9],widths[9],mundaka;
 float curl(float x,vec4 w,vec3 profileAt){
- float z=profileAt.x,span=clamp(20.+(9.+${O}-z)*1.75,17.,72.);
- return smoothstep(-34.,-24.,z)*(1.-smoothstep(8.+${O},19.+${O},z))*smoothstep(.46,.86,profileAt.y)*
-   (1.-smoothstep(span-7.,span+4.,abs(x-w.y)));
+ float z=profileAt.x;
+ float c=smoothstep(-34.,-24.,z)*(1.-smoothstep(8.+${O},19.+${O},z))*smoothstep(.46,.86,profileAt.y);
+ if(mundaka>.5){
+  float along=w.y-x,launch=w.y-4.5+4.12*max(0.,16.-w.x);
+  float front=min(launch,clamp(14.+(21.-w.x)*1.71,10.,72.));
+  float tail=max(-9.,(14.-w.x)*1.34);
+  return c*smoothstep(tail-6.,tail+1.,along)*(1.-smoothstep(front-6.,front+4.,along));
+ }
+ float span=clamp(20.+(9.+${O}-z)*1.75,17.,72.);
+ return c*(1.-smoothstep(span-7.,span+4.,abs(x-w.y)));
 }
 `
 // The water of a hollow wave, shared by the overturning lip and the face that
@@ -41,6 +48,14 @@ vec3 barrelSkin(float x,float t,vec3 N,vec3 V,out vec4 a,out vec4 b,out vec4 e,o
   col*=mix(vec3(.39,.54,.73),vec3(.76,.91,1.),backlight);
   col+=vec3(.012,.068,.093)*smoothstep(.18,.63,t);
  }
+ if(mundaka>.5){
+  // Jade in the thin lip and bottle green along the shaded wall.
+  float glass=smoothstep(.04,.62,t)*(.41+.59*glow);
+  col*=mix(vec3(.47,.59,.56),vec3(.72,.79,.69),glass);
+  col+=vec3(.18,.15,.07)*glass*glass+vec3(.0,.046,.054);
+  float crest=smoothstep(.12,.35,t)*(1.-smoothstep(.41,.6,t));
+  col+=vec3(.22,.31,.25)*crest*smoothstep(.15,.83,glow+.23*streak);
+ }
  // Sky caught on the curve gives the arc its volume.
  float fres=pow(1.-clamp(abs(dot(n,V)),0.,1.),4.);
  col=mix(col,vec3(.62,.82,.93),.32*fres);
@@ -68,6 +83,7 @@ export function buildBarrel(scene,functions){
     float scale=widths[k];
     float h=part.y,base=surface(vec2(x,part.x-${skinStart.toFixed(2)}*scale)).x+.03;
     lift*=mix(.78,1.,smoothstep(1.,4.,h));
+    if(mundaka>.5)base-=.14;
     vec2 P0,P1,P2,P3;float s;
     if(t<.25){
      s=t/.25;
@@ -89,7 +105,7 @@ export function buildBarrel(scene,functions){
    uniform sampler2D tex;
    uniform float time;
    uniform vec3 sun,player;
-   uniform float pipeline;
+   uniform float pipeline,mundaka;
    varying vec3 waterPoint;
    varying vec4 layer;
    ${skin}
@@ -117,10 +133,13 @@ export function buildBarrel(scene,functions){
     opacity*=1.-smoothstep(.9,1.,t)*smoothstep(.35,.75,e.g+.3*(b.a-.5));
     opacity*=smoothstep(.25,1.42,dist);
     // The sheet grows out of the face with the same water, so the join fades in.
-    opacity*=smoothstep(.0,.07,t);
+    // At Mundaka keep the wall solid in the hollow, then feather the open end.
+    float joinLength=mundaka>.5?mix(.126,.031,smoothstep(.48,.97,c)):.07;
+    opacity*=smoothstep(.0,joinLength,t);
+    if(mundaka>.5)opacity*=smoothstep(.0,.63,c);
     float nearHero=1.-smoothstep(.6,2.,length(waterPoint.xz-player.xz));
     opacity*=1.-.72*nearHero*smoothstep(.12,1.,player.y+1.8-waterPoint.y);
-    gl_FragColor=vec4(col,opacity*(.91+.08*glow));
+    gl_FragColor=vec4(col,opacity*(mundaka>.5?.99:.91+.08*glow));
    }`
  })
  const mesh=new T.InstancedMesh(new T.PlaneGeometry(1,1,420,36),material,9)

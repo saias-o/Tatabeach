@@ -2,7 +2,7 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no">
-<title>TATABEACH · Six horizons</title>
+<title>TATABEACH · Neuf horizons</title>
 <style>
 @font-face{font-family:display;src:url(data:font/woff2;base64,FONT1)}
 @font-face{font-family:ui;src:url(data:font/woff2;base64,FONT2)}
@@ -90,6 +90,10 @@ kbd{font:14px ui;padding:6px 11px;background:#ffffff1a;border:1px solid #ffffff5
 @media(prefers-reduced-motion:reduce){.card,.pop{animation:none}}
 #bearing{display:flex;align-items:center;gap:14px;position:fixed;top:5vh;left:var(--pad)}
 #dial{border-radius:50%;border:1px solid #fff9;width:45px;height:45px;display:grid;place-items:center;background:#05283760}
+#ashore{position:absolute;left:var(--pad);top:calc(5vh + 65px);pointer-events:auto;gap:8px;padding:7px 15px 7px 8px;border-radius:24px;border:1px solid #ffffff70;background:#052837ad;backdrop-filter:blur(8px);font-size:14px}
+#ashore:hover{background:#063b50e6}
+#ashore kbd{padding:3px 7px;font-size:12px}
+@media(pointer:coarse){#ashore{padding:0 18px;height:44px}#ashore kbd{display:none}}
 #waveInfo{margin-top:5px;color:#a6f6ed;opacity:1;letter-spacing:.6px}#dir{font-size:15px}#state{opacity:1;margin-bottom:4px}
 #hint{white-space:normal;width:max-content;max-width:90vw;font-size:14px;letter-spacing:.25px;background:#082737bd;bottom:7%}
 .playing canvas{pointer-events:auto;cursor:grab}.playing canvas:active{cursor:grabbing}
@@ -153,6 +157,7 @@ kbd{font:14px ui;padding:6px 11px;background:#ffffff1a;border:1px solid #ffffff5
 #book .tag:before{width:23px}
 #book p{font-size:14px;line-height:1.65;margin:15px 0}
 #book strong,#book em{color:#82ebce;font-style:normal}
+#book>strong+strong{display:block;margin-top:6px}
 #book .row{justify-content:space-between;gap:12px}
 #book .primary,#book .secondary{min-width:0;height:46px;font-size:14px;padding:0 19px;margin-top:8px}
 #book button[disabled]{background:#ffffff14;color:#b1c5cb;cursor:default;transform:none}
@@ -176,6 +181,11 @@ meter::-moz-meter-bar{background:var(--tone)}
 #book .future{opacity:.55;font-size:13px;min-height:42px}
 #book .primary:only-child{width:100%}
 #book .brief{border-left:3px solid var(--accent);padding-left:15px;color:white}
+#book .askCoach{width:100%;padding:12px 16px;margin:2px 0 7px;border-radius:16px;border:1px solid #82ebce83;background:#82ebce10;text-align:left;line-height:1.45;font-size:14px;color:#c0ffed}
+#book .askCoach:before{content:'›';color:#82ebce;font-size:24px}
+#book .askCoach:hover{background:#82ebce24}
+#book .coachReply{font-size:21px;line-height:1.35;animation:open .22s ease-out}
+#book .coachReply small{color:#82ebce;margin-bottom:5px}
 @media(max-width:920px){.quiver{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){
  #hero #help{width:44px;height:44px}
@@ -226,7 +236,7 @@ meter::-moz-meter-bar{background:var(--tone)}
 </div>
 </header>
 <main id="hero">
-<div class="tag">Six horizons</div>
+<div class="tag">Neuf horizons</div>
 <h1>TATABEACH</h1>
 <div class="row">
 <button id="career" class="primary"><svg viewBox="0 0 24 24"><path d="M5 4Q5 2 7 3L21 11Q23 12 21 13L7 21Q5 22 5 20Z"/></svg><span id="continue">Aventure</span></button>
@@ -257,6 +267,7 @@ meter::-moz-meter-bar{background:var(--tone)}
 <div id="hud" hidden>
 <div id="bearing"><div id="dial"><svg viewBox="0 0 24 24"><path d="M4 13q2-3 5 0t5 0 6 0M4 17q2-3 5 0t5 0 6 0"/><path d="m9 8 3-4 3 4"/></svg></div>
 <div><small id="state"></small><span id="dir"></span><small id="waveInfo" hidden></small></div></div>
+<button id="ashore" aria-label="Retour à la plage" aria-keyshortcuts="B" title="Retour à la plage (B)" hidden><kbd>B</kbd>Plage</button>
 <div id="hint"></div></div>
 <div id="touch" hidden><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowUp">▲</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button></div><div><button data-key="KeyF">Nage</button><button data-key="KeyR">↶</button><button data-key="ControlLeft" id="pumpKey" hidden>Pomper</button><button data-key="KeyE" id="lipKey" hidden>Off the lip</button><button data-key="ShiftLeft" id="railKey">Rail</button><button data-key="Space" id="action">Plonger</button></div></div>
 <div id="meters"><div id="pump" hidden><small>Relance</small><b><i></i></b></div><div id="stamina" hidden><small>Rame</small><b><i></i></b></div><div id="breath" hidden><small>Air</small><b><i></i></b></div></div>

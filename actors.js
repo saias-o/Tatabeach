@@ -1,5 +1,6 @@
 import * as T from 'three'
 import people from './people.json'
+import {coachShape,coachPrint,outfitCoach} from './coach.js'
 const cache=new Map()
 const arr=(s,C=Float32Array)=>new C(Uint8Array.from(atob(s),x=>x.charCodeAt(0)).buffer)
 function texture(data,sRGB=false){
@@ -19,6 +20,7 @@ function parts(id){
   const set=(key,v,n,C)=>g.setAttribute(key,new T.BufferAttribute(arr(v,C),n))
   set('position',part.position,3);set('normal',part.normal,3);set('uv',part.uv,2)
   g.setIndex(new T.BufferAttribute(arr(part.index,Uint16Array),1))
+  if(id===2)coachShape(g,part.name)
   if(id<2&&(face||hair)){
    const p=g.attributes.position
    for(let j=0;j<p.count;j++){
@@ -53,6 +55,7 @@ function parts(id){
     normalScale:new T.Vector2(.71,-.71),roughness:hair?.78:face?.94:1,
     side:T.DoubleSide,alphaTest:hair?.36:0,alphaToCoverage:hair
    })
+   if(id===2&&part.name==='Top_tee')coachPrint(m)
    mats[part.mat]=m
   }
   return {g,m:mats[part.mat],face,hair}
@@ -88,6 +91,7 @@ export function localPerson(shop){
  const inv=arr(data.inverse)
  const skeleton=new T.Skeleton(data.joints.map(i=>bones[i]),data.joints.map((_,i)=>new T.Matrix4().fromArray(inv,i*16)))
  root.add(...bones.filter(b=>!b.parent))
+ if(!shop)outfitCoach(bones,skeleton.boneInverses[data.joints.indexOf(36)])
  const tracks=data.motion.map(([i,seq])=>[bones[i],Float32Array.from(arr(seq,Int16Array),x=>x/32767)])
  let head
  for(const {g,m,face} of parts(id)){

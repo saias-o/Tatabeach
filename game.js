@@ -15,9 +15,10 @@ import {spray} from './spray.js'
 const $=s=>document.getElementById(s)
 const destinations=$('destination')
 spots.forEach((v,i)=>destinations.add(new Option(v,i)))
-const details=[[3.2,17,17,'6 – 9'],[4,9,23,'7 – 10'],[4.1,19,17,'7 – 10'],['2 – 5,4',12,27,'8 – 11'],['1 – 9',21,18,'9 – 13'],['2 – 6',18,26,'8 – 12']]
+const details=[[3.2,17,17,'6 – 9'],[4,9,23,'7 – 10'],[4.1,19,17,'7 – 10'],['2 – 5,4',12,27,'8 – 11'],['1 – 9',21,18,'9 – 13'],['2 – 6',18,26,'8 – 12'],['1,1 – 2,7',8,25,'7 – 10'],['2 – 5,8',22,20,'8 – 12'],['2 – 4',13,17,'9 – 12']]
 destinations.onchange=()=>{
  const [size,wind,temp,period]=details[+destinations.value]
+ document.querySelector('#hero .tag').textContent=+destinations.value===8?'Mundaka · Gauche à tubes':'Neuf horizons'
  const stats=document.querySelectorAll('#info .stat div')
  ;[size.toLocaleString('fr')+' m',wind+' km/h',temp+' °C',period+' s'].forEach((v,i)=>stats[i].lastChild.textContent=v)
  destinations.blur()
@@ -171,7 +172,7 @@ const forward=()=>keyDown('KeyW','KeyZ','ArrowUp')
 let s,helpOn=true,soundChoice=null,orbit=0,pitch=.29,distance=4.8,yaw=0,eyeY=0,drag=null,bank=0,tubeView=0,tubeShot=null
 // Third-person camera: the mouse looks around without a click (pointer lock),
 // then the view settles back behind the player once the mouse is left alone.
-let autoYaw=0,behind=0,basePitch=.29,lockPausedAt=-1e9,releasing=false
+let autoYaw=0,behind=0,basePitch=.29,lockPausedAt=-1e9
 // Trick feedback: slow motion, camera punch and the airborne side angle.
 let timeScale=1,punch=0,shake=0,airView=0,lastKick=0,lastTrick=null,tracking=null,zoomSpeed=0
 const look={yaw:0,pitch:0,idle:9}
@@ -179,10 +180,13 @@ const finePointer=matchMedia('(pointer:fine)').matches
 const active=()=>mode==='ride'
 const visible=(id,on)=>$(id).hidden=!on
 const guide=`<div class="guide">
-<p><strong>Aventure</strong> · <b>ZQSD</b> ou flèches pour marcher. <b>Maj</b> pour courir, <b>R</b> pour faire demi-tour, <b>E</b> pour interagir. Marche dans l’eau pour ramer ou appuie sur <b>E</b> au bord pour rejoindre le pic. Reviens sur le sable à la nage ou avec <b>B</b>. <b>M</b> ouvre le carnet et la billetterie.</p>
+<p><strong>Sortir de l’eau</strong> · Rejoins le sable à la rame ou à la nage, ou appuie sur <b>B</b> pour revenir directement sur la plage. En surf libre, tu peux aussi toucher <b>Plage</b>.</p>
+<p><strong>À pied</strong> · <b>ZQSD</b> ou flèches pour marcher, <b>Maj</b> pour courir, <b>R</b> pour faire demi-tour. Marche dans l’eau pour ramer ou appuie sur <b>E</b> au bord pour rejoindre le pic. En aventure, <b>E</b> permet aussi d’interagir et <b>M</b> ouvre le carnet.</p>
 <p><strong>Passer la barre</strong> · Maintiens <b>Z ou ↑</b> pour ramer. Oriente la planche avec <b>Q / D ou ← / →</b>. Plonge sous la mousse avec <b>Espace</b> juste avant qu’elle arrive.</p>
 <p><strong>Choisir une vague</strong> · Observe les séries face au large. Cherche le pic, là où la vague se creuse le plus. Quand une vague approche, appuie sur <b>R</b> pour faire demi-tour et rame vers la plage. Quand elle te porte, <b>Espace</b> pour te lever.</p>
 <p><strong>Surfer</strong> · Tourne vers la droite ou la gauche pour longer la face. <b>Z</b> pour engager le poids vers l’avant, <b>S ou ↓</b> pour freiner. Maintiens <b>Maj</b> en tournant pour faire déraper le tail. </p>
+<p><strong>Côte Est</strong> · Travaille tes relances sur les petites vagues de Cocoa Beach. À Cape Hatteras, vise la deuxième vague pour te glisser dans un tube.</p>
+<p><strong>Mundaka</strong> · Environ quatre vagues sur cinq forment un tube. Prends la première, lève-toi puis tourne à gauche avec <b>Q ou ←</b>. Relâche la direction pour suivre la lèvre vers Laida.</p>
 <p><strong>Pacifique</strong> · À Tahiti, chaque série comporte une vague de 2 à 3 m. À Hawaï, les séries de Banzai Pipeline offrent souvent un tube sur la deuxième vague. Au pic, passe la première en canard.</p>
 <p><strong>Vagues de mousse</strong> · À Nazaré, mousses, vagues classiques et tubes mesurent de 1 à 9 m au pic. Les mousses cassent tôt et arrivent en rouleau d’écume. Elles se surfent, mais plus lentement, et leur poussée s’épuise vite.</p>
 <p><strong>Rame</strong> · Maintiens <b>Maj</b> avec <b>Z</b> pour sprinter. L’effort vide ta jauge : relâche pour la recharger. Les vagues molles ne te prennent que si tu arrives lancé.</p>
@@ -191,7 +195,7 @@ const guide=`<div class="guide">
 <p><strong>Aériens</strong> · Appuie sur <b>Espace</b> en remontant vite vers la lèvre ou au sommet d’un floater. En l’air, tourne avec <b>Q / D</b>, maintiens <b>Maj</b> pour attraper la planche, <b>S</b> pour un backflip ou relâche et réappuie sur <b>Z</b> pour un frontflip. Relâche à l’approche du tour complet et aligne la planche pour la réception.</p>
 <p><strong>Combo</strong> · Varie les figures pour monter jusqu’à ×6. La barre indique le temps restant pour enchaîner. Elle attend la fin de la figure ou du tube. Une chute annule les points en cours.</p>
 <p><strong>Off the lip</strong> · Garde ta vitesse. Avec <b>Q ou D</b>, pointe le nez de la planche vers la crête. Dès que « E · Off the lip » apparaît, appuie sur <b>E</b> puis relâche la direction pour redescendre. Tu peux garder <b>Z</b> enfoncé. Ajoute <b>Maj</b> pour sortir les dérives ou <b>S</b> pour un snap à grande vitesse. Trop tard, tu passes derrière.</p>
-<p><strong>Le tube</strong> · À partir de Lacanau, certaines vagues forment un tube. Passe la première vague en canard. Au signal « Vague à tube », retourne-toi avec R quand la crête approche, puis rame. Lève-toi avec Espace et tourne avec Q ou D jusqu’à longer la plage. Garde cette ligne sous la lèvre au moins 1 s. Pompe avec <b>Ctrl</b> pour accélérer vers la sortie. Maintiens <b>T</b> ou le bouton « Toucher la vague » pour effleurer la paroi. Ressors debout.</p>
+<p><strong>Le tube</strong> · Au signal « Vague à tube », retourne-toi avec R quand la crête approche, puis rame. Lève-toi avec Espace et tourne avec Q ou D jusqu’à longer la plage. Garde cette ligne sous la lèvre au moins 1 s. Pompe avec <b>Ctrl</b> pour accélérer vers la sortie. Maintiens <b>T</b> ou le bouton « Toucher la vague » pour effleurer la paroi. Ressors debout.</p>
 <p><b>F</b> pour nager ou reprendre la planche. <b>R</b> pour quitter la vague et repartir. La flèche de la boussole indique le large.</p>
 <p><b>Souris</b> · Bouge la souris pour regarder autour de toi, sans cliquer. Lâche-la et la caméra revient d’elle-même derrière toi. Si la souris est libérée, clique dans la scène pour la reprendre. Molette pour zoomer, <b>C</b> pour recentrer tout de suite, <b>V</b> pour regarder derrière. <b>H</b> masque les aides. <b>Échap</b> met en pause et libère la souris.</p></div>`
 // Adventure shares the wave simulation, camera and the selected rider with free surf.
@@ -232,56 +236,64 @@ function equip(){
  s.board=career.board
  if(walking)landFrame(0)
 }
-function newSession(keepSea=false){
- const n=new Session(Math.random()*4294967296>>>0,career.board,career.spot)
- if(keepSea)n.carrySea(s)
- n.solid=islands[career.spot]?.solid;return n
+function newSession(spot,keepSea=false){
+ const n=new Session(Math.random()*4294967296>>>0,campaign?career.board:undefined,spot)
+ if(keepSea){n.carrySea(s);n.best=s.best}
+ n.solid=islands[spot]?.solid;return n
 }
 function visit(spot){
  huts=campAt(spot);hutZ=campZ(spot)
+ sun.set(...(spot===8?[-.52,.46,.81]:spot===6?[.48,.17,.86]:spot===7?[-.82,.38,.45]:spot===1?[-.47,.81,.41]:spot===5?[-.67,.66,.42]:[.189,.176,-1])).normalize()
  if(beach)beach.root.visible=false
  if(!islands[spot]){
-  islands[spot]=makeIsland(spot)
+  islands[spot]=makeIsland(spot,renderer)
   scene.add(islands[spot].root)
  }
  beach=islands[spot];beach.root.visible=true
- uniforms.brittany.value=[1,0,.81,0,.14,0][spot]
- uniforms.summer.value=[0,1,.28,0,.65,1][spot]
+ uniforms.brittany.value=[1,0,.81,0,.14,0,.04,.48,.08][spot]
+ uniforms.summer.value=[0,1,.28,0,.65,1,.46,.31,.8][spot]
  uniforms.coastal.value=+(spot===1)
  uniforms.rockFoam.value=beach.wash??uniforms.tex.value;uniforms.hasRocks.value=+!!beach.wash
  // The Bigouden coast is flat: no ridgelines behind La Torche.
- uniforms.relief.value=spot===2?.12:spot===5?.15:1
+ uniforms.east.value=spot===6?1:spot===7?2:0
+ uniforms.relief.value=spot>=6?0:spot===2?.12:spot===5?.15:1
  uniforms.pipeline.value=+(spot===5)
- sun.set(...(spot===1?[-.47,.81,.41]:spot===5?[-.67,.66,.42]:[.189,.176,-1])).normalize()
- key.color.set(spot===1||spot===5?0xffeed3:0xffba79)
+ uniforms.mundaka.value=+(spot===8)
+ key.color.set(spot===8?0xffdda8:spot===6?0xffce97:spot===7?0xffecce:spot===1||spot===5?0xffeed3:0xffba79)
+ shore.craft.visible=spot!==8
  shore.land.visible=spot===3;shore.land.position.set(45,0,-74);shore.land.scale.x=2.1
  beach.locals.forEach(n=>n.root.visible=false)
  beach.shadow.visible=false
 }
 function goAshore(fromSea=false){
  $('waveInfo').hidden=true
- const spot=career.spot
- visit(spot)
+ const spot=campaign?career.spot:s.spot
+ if(campaign)visit(spot)
  if(!walkers[chosen]){
   walkers[chosen]=pedestrian(!!chosen);scene.add(walkers[chosen].root)
  }
  walker=walkers[chosen];walker.root.visible=true;beach.shadow.visible=true
- w.x=fromSea?beachX(s.x,spot):0;w.z=fromSea?-45.7:spot===1?-47:-51;w.h=w.goal=w.vx=w.vz=w.turn=0
+ w.x=fromSea?beachX(s.x,spot):0
+ w.z=fromSea?-45.7:!campaign?-48:spot===1?-47:-51
+ w.h=w.goal=w.vx=w.vz=w.turn=0
  walking=true;center();yaw=orbit=0;basePitch=pitch=spot===1?.06:.163;distance=4.2
- s=newSession(fromSea);s.h=0
+ s=newSession(spot,fromSea||!campaign);s.h=0
  $('depth').style.opacity=0
+ visible('stamina',false);visible('breath',false)
  rope.visible=false;riders[chosen].board.visible=prone[chosen].person.visible=false
- ui('ride');equip()
- career.save()
+ ui('ride')
+ if(campaign){equip();career.save()}
+ else landFrame(0)
 }
 function surf(fast){
  walker.root.visible=beach.shadow.visible=false
  walking=false
- s=newSession(!fast);s.x=fast?0:w.x;s.z=fast?lineup:-42.65
+ s=newSession(s.spot,!fast||!campaign);s.x=fast?0:w.x;s.z=fast?lineup:-42.65
  center();yaw=autoYaw=s.h;bank=0;eyeY=2.14;tubeView=0;tubeShot=null
  ui('ride');sessionFrame(0)
 }
 function localHut(){
+ if(!campaign)return
  return huts.find(h=>Math.abs(h.x-w.x)<3.15&&w.z>=hutZ-2.5&&w.z<hutZ+7)
 }
 function interact(){
@@ -296,7 +308,9 @@ $('career').onclick=()=>{
 $('continue').textContent=career.data.started?'Continuer':'Aventure'
 $('journal').onclick=()=>book.show('route')
 $('talk').onclick=interact
+$('ashore').onclick=()=>goAshore()
 function landFrame(dt){
+ const spot=s.spot,deck=riders[chosen].deck
  const f=forward()-keyDown('KeyS','ArrowDown'),l=keyDown('KeyD','ArrowRight')-keyDown('KeyA','KeyQ','ArrowLeft')
  look.idle+=dt
  // Walking ahead swings the camera behind the walker; strafing does not, so it never circles.
@@ -315,13 +329,13 @@ function landFrame(dt){
  const accel=1-Math.exp(-dt*(f||l?14:19))
  w.vx=lerp(w.vx,dx,accel);w.vz=lerp(w.vz,dz,accel)
  const ox=w.x,oz=w.z
- move(w,beach.walls,w.vx,w.vz,dt,career.spot)
+ move(w,beach.walls,w.vx,w.vz,dt,spot)
  if(w.z>-43){surf(false);return}
  const speed=dt?Math.hypot(ox-w.x,oz-w.z)/dt:0
  stepsOnSand+=dt*speed
  const stepLength=lerp(.727,1.346,T.MathUtils.smoothstep(speed,2,4.35))
  if(stepsOnSand>stepLength){stepsOnSand-=stepLength;if(audio.on)audio.hit(0,.085,.19,1030)}
- const y=floorHeight(w.x,w.z,career.spot)
+ const y=floorHeight(w.x,w.z,spot)
  s.t+=dt;s.x=w.x;s.z=w.z;s.h=w.h
  s.advanceWaves(dt)
  clock.value=s.t;uniforms.chase.value=1;wind.value=0;rider.value.set(w.x,y,w.z)
@@ -333,12 +347,11 @@ function landFrame(dt){
   if(n.root.visible)n.pose(dt,s.t)
  })
  const dirX=Math.sin(w.h),dirZ=Math.cos(w.h)
- const ground=(x,z)=>clamp(floorHeight(w.x+dirZ*x-dirX*z,w.z+dirX*x+dirZ*z,career.spot)-y,-.13,.13)
- walker.pose(dt,s.t,speed,career.board.width,ground,w.turn)
+ const ground=(x,z)=>clamp(floorHeight(w.x+dirZ*x-dirX*z,w.z+dirX*x+dirZ*z,spot)-y,-.13,.13)
+ walker.pose(dt,s.t,speed,deck.scale.x,ground,w.turn)
  walker.root.position.set(w.x,y,w.z);walker.root.rotation.y=-w.h
  beach.shadow.visible=y>1.5&&Math.abs(w.z-hutZ)<3.15
  beach.shadow.position.set(w.x,y+.026,w.z)
- const deck=riders[chosen].deck
  deck.getObjectByName('leash').visible=false
  deck.position.set(.251,0,-.02)
  walker.body.localToWorld(deck.position)
@@ -356,7 +369,7 @@ function landFrame(dt){
  }
  const len=radius*Math.cos(pitch),aim=y+1.02
  const bias=.79*(1-T.MathUtils.smoothstep(Math.abs(w.z-hutZ-3),1.2,6.1))*Math.max(0,cs)*Math.min(1,radius/3)
- camera.position.set(w.x-sn*len,Math.max(floorHeight(w.x-sn*len,w.z+cs*len,career.spot)+.36,aim+radius*Math.sin(pitch)),w.z+cs*len)
+ camera.position.set(w.x-sn*len,Math.max(floorHeight(w.x-sn*len,w.z+cs*len,spot)+.36,aim+radius*Math.sin(pitch)),w.z+cs*len)
  camera.fov=57;camera.updateProjectionMatrix()
  camera.lookAt(w.x+bias,aim+.13*bias,w.z)
  beach.updateStones(camera)
@@ -366,13 +379,13 @@ function landFrame(dt){
  visible('talk',!!hut||atSea)
  const label=hut?({coach:'Parler à Tane',shop:'Voir les planches de Mila',home:'Entrer chez moi'})[hut.id]:'Rejoindre le pic'
  if($('talk').dataset.label!==label){$('talk').dataset.label=label;$('talk').innerHTML='<kbd>E</kbd>'+label}
- $('state').textContent=regions[career.spot].split(' · ')[0]
- $('dir').textContent=hut?hut.name:(Math.cos(yaw)<-.64?'Vers la mer':spots[career.spot])
+ $('state').textContent=regions[spot].split(' · ')[0]
+ $('dir').textContent=hut?hut.name:(Math.cos(yaw)<-.64?'Vers la mer':spots[spot])
  $('dial').style.transform='rotate('+(Math.PI-yaw)+'rad)'
  visible('hint',!hut&&!atSea)
- $('hint').textContent='ZQSD · Marcher　 Maj · Courir　 R · Demi-tour　 M · Carnet'
+ $('hint').textContent='ZQSD · Marcher　 Maj · Courir　 R · Demi-tour'+(campaign?'　 M · Carnet':'')
  $('action').textContent='Action'
- book.hud()
+ if(campaign)book.hud()
  if(Math.cos(yaw)<.5&&reflectionIndex++%3===0)mirror()
  renderer.render(scene,camera)
 }
@@ -385,6 +398,7 @@ function ui(state){
  visible('action',true);visible('reach',false);visible('combo',false);visible('pump',false);visible('pumpKey',false);visible('lipKey',false)
  document.body.classList.remove('riding')
  visible('story',state==='story');visible('talk',false)
+ visible('ashore',active()&&!campaign&&!walking)
  visible('journal',active()&&campaign&&helpOn)
  document.body.classList.toggle('onfoot',walking)
  document.body.classList.toggle('playing',active())
@@ -414,14 +428,16 @@ function panel(state){
 }
 function menu(){
  if(beach)beach.root.visible=false
- shore.land.visible=true
- uniforms.brittany.value=uniforms.summer.value=uniforms.coastal.value=uniforms.pipeline.value=0;uniforms.relief.value=1
+ if(walker)walker.root.visible=false
+ walking=false
+ shore.land.visible=shore.craft.visible=true
+ uniforms.mundaka.value=0
+ uniforms.brittany.value=uniforms.summer.value=uniforms.coastal.value=uniforms.pipeline.value=uniforms.east.value=0;uniforms.relief.value=1
  sun.set(.189,.176,-1).normalize();key.color.set(0xffba79)
  if(campaign){
   career.save()
   const r=riders[chosen];r.deck.removeFromParent();r.deck=original[chosen]
-  beach.root.visible=walker.root.visible=false;shore.land.visible=true
-  campaign=walking=false;uniforms.brittany.value=0
+  campaign=false
   $('continue').textContent='Continuer'
  }
  ui('menu')
@@ -441,15 +457,17 @@ function grab(){
  try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch{}
 }
 function release(){
- if(!document.pointerLockElement)return
- releasing=true;document.exitPointerLock()
+ document.body.classList.remove('looking')
+ if(document.pointerLockElement===canvas)document.exitPointerLock()
 }
 document.addEventListener('pointerlockchange',()=>{
  const locked=document.pointerLockElement===canvas
+ // Travel can close and reopen the journal before the browser delivers
+ // queued events. Only an actual loss of mouse control should pause a ride.
+ if(locked&&!active()){release();return}
+ const wasLooking=document.body.classList.contains('looking')
  document.body.classList.toggle('looking',locked)
- // Escape frees the mouse in the browser: treat it as a pause.
- if(!locked&&!releasing&&active()){lockPausedAt=performance.now();pause()}
- releasing=false
+ if(!locked&&wasLooking&&active()){lockPausedAt=performance.now();pause()}
 })
 function lookBy(dx,dy){
  if(!active())return
@@ -462,8 +480,7 @@ function start(){
  ui('ride');center()
  const spot=campaign?career.spot:+destinations.value
  if(!campaign)visit(spot)
- s=new Session((Math.random()*4294967296)>>>0,undefined,spot)
- s.solid=islands[spot]?.solid
+ s=newSession(spot)
  yaw=autoYaw=s.h;eyeY=2.14;bank=0;tubeView=0;tubeShot=null
  preview=0;headZoom=0;water.toggle(true);fx.particles.visible=false
  const r=riders[chosen]
@@ -484,11 +501,9 @@ $('help').onclick=()=>panel('help')
 const press=k=>{
  if(!active())return
  keys.add(k)
- if(campaign){
-  if(k==='KeyM'){book.show('route');return}
-  if(!walking&&k==='KeyB'){goAshore();return}
-  if(walking&&(k==='KeyE'||k==='Space')){interact();return}
- }
+ if(campaign&&k==='KeyM'){book.show('route');return}
+ if(!walking&&k==='KeyB'){goAshore();return}
+ if(walking&&(k==='KeyE'||k==='Space')){interact();return}
  if(walking&&k==='KeyR'){orbit+=Math.PI;w.goal=orbit;return}
  if(k==='KeyC'){center();if(walking){orbit=w.h;basePitch=pitch=.163}else autoYaw=s.h}
  if(k==='KeyH'){helpOn=!helpOn;visible('hud',helpOn);visible('journal',campaign&&helpOn)}
@@ -515,7 +530,7 @@ window.addEventListener('keydown',e=>{
  if(k==='Enter'&&mode==='menu'&&document.activeElement?.tagName!=='BUTTON'){$('career').click();return}
  if(!active())return
  if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','ControlLeft','ControlRight'].includes(k)||
-    (!walking&&e.ctrlKey&&['KeyQ','KeyA','KeyZ','KeyW','KeyD','KeyS','KeyX','KeyE','KeyT'].includes(k)))e.preventDefault()
+    (!walking&&e.ctrlKey&&['KeyQ','KeyA','KeyZ','KeyW','KeyD','KeyS','KeyX','KeyE','KeyT','KeyB'].includes(k)))e.preventDefault()
  if(!e.repeat)press(k)
 })
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()==='m'?'KeyM':e.code))
@@ -571,6 +586,17 @@ function cameraView(dt,h){
  camera.fov=55+8*zoomSpeed+3.1*pumpView+Math.max(0,1-camera.aspect)*12
  const ahead=s.standing?Math.min(1.2,s.speed*.1):0
  const target=new V(s.x+sn*.28+Math.sin(track)*ahead,targetHeight-s.depth*Math.min(2.85,h+.81),s.z-cs*.28-Math.cos(track)*ahead)
+ // Keep the lighthouse or end pavilion in shot while looking up from the lineup.
+ if(s.spot===8){
+  const lift=(1-zoomSpeed)*(1-s.depth)
+  target.y+=lift*(.74+.68*Math.max(cs,0))
+  camera.fov+=lift*(12+10*Math.max(cs,0))
+ }else if(s.spot===6||s.spot===7){
+  const facing=s.spot===7?cs:-cs
+  const lift=T.MathUtils.smoothstep(facing,.35,.96)*(1-zoomSpeed)*(1-s.depth)
+  target.y+=lift*(s.spot===7?.97:.58)
+  camera.fov+=lift*(s.spot===7?12:8)
+ }
  if(s.depth>0)target.y=Math.max(target.y,floorHeight(target.x,target.z,s.spot)+.1)
  // Barrel shot: once the rider trims under a hollow lip, the camera drops in
  // behind them, at the same depth in the tube, and looks down the barrel.
@@ -578,15 +604,15 @@ function cameraView(dt,h){
  if(s.state==='surf'&&!s.action&&s.wave?.tube&&!keys.has('KeyV')&&look.idle>.8){
   const part=section(s.wave,s.x),d=(part.z-s.z)/s.wave.width,side=Math.sin(s.h)
   want=T.MathUtils.smoothstep(curlAt(s.wave,s.x,part),.18,.5)*T.MathUtils.smoothstep(d,1.4,2.3)*
-   (1-T.MathUtils.smoothstep(d,5.3,6.4))*T.MathUtils.smoothstep(Math.abs(side),.45,.72)
+   (1-T.MathUtils.smoothstep(d,5.3,6.4))*T.MathUtils.smoothstep(s.wave.left?-side:Math.abs(side),.45,.72)
   if(want>.01)tubeShot={wave:s.wave,sign:Math.sign(side)||1,depth:clamp(d,2.4,4.4)}
  }
  tubeView=lerp(tubeView,want,1-Math.exp(-dt*(want>tubeView?3.4:1.3)))
  if(tubeView>.002&&tubeShot){
   const {wave,sign,depth}=tubeShot,k=T.MathUtils.smoothstep(tubeView,0,1)
-  const cx=s.x-sign*3.7,cd=Math.min(depth+.35,4.7),cz=section(wave,cx).z-cd*wave.width
+  const cx=s.x-sign*3.7,cd=Math.min(depth+(wave.left?.91:.35),4.7),cz=section(wave,cx).z-cd*wave.width
   const lens=new V(cx,Math.max(s.water(cx,cz)+1.12,h+1.02),cz)
-  const ax=s.x+sign*6.5,aim=new V(ax,h+.82,section(wave,ax).z-depth*wave.width+.1)
+  const ax=s.x+sign*6.5,aim=new V(ax,h+.82,section(wave,ax).z-depth*wave.width+(wave.left?-.62:.1))
   camera.position.lerp(lens,k)
   target.lerp(aim,k)
   camera.fov+=k*15
@@ -604,6 +630,11 @@ function cameraView(dt,h){
   camera.position.x+=Math.sin(39*s.t)*shake*.37
   camera.position.y+=Math.sin(51*s.t)*shake*.42
   shake*=Math.exp(-dt*7.5)
+ }
+ if(s.spot===6&&camera.position.z<66&&camera.position.z>-70){
+  const z=camera.position.z,span=z>50?8:z<-10?7:4
+  const under=1-T.MathUtils.smoothstep(Math.abs(camera.position.x-34),span,span+2)
+  camera.position.y=lerp(camera.position.y,Math.min(camera.position.y,4.39),under)
  }
  camera.updateProjectionMatrix()
  camera.lookAt(target)
@@ -698,11 +729,9 @@ function sessionFrame(dt){
  if(s.drowned){rescue();return}
  if(s.state==='under'&&!wasUnder)shake=Math.max(shake,.3)
  if(s.trick&&s.trick!==lastTrick){lastTrick=s.trick;shake=Math.max(shake,.125*s.impact);popCombo()}
- if(campaign){
-  if(s.z<=-45.5){goAshore(true);return}
-  beach.locals.forEach(n=>n.root.visible=s.z<-30)
-  book.hud()
- }
+ if(s.z<=-45.5){goAshore(true);return}
+ beach.locals.forEach(n=>n.root.visible=s.z<-30)
+ if(campaign)book.hud()
  const ground=floorHeight(s.x,s.z,s.spot)
  const t=s.t,h=Math.max(ground,s.water(s.x,s.z)),r=riders[chosen],p=prone[chosen],y=h+.009+s.lift
  clock.value=t;uniforms.chase.value=1;wind.value=s.turn+s.skid*.75
@@ -753,22 +782,26 @@ function sessionFrame(dt){
   })
   s.load=lerp(s.load||0,input.brake,1-Math.exp(-dt*9))
   s.lean=lerp(s.lean||0,input.drive,1-Math.exp(-dt*9))
+  // Ease the change of side and the reach independently of scoring the touch.
+  s.reach=lerp(s.reach||0,s.hand*Math.sign(Math.sin(s.h)),1-Math.exp(-dt*13))
+  const reach=s.reach*(1-flight)
   const above=local=>{
    const v=local.clone().applyQuaternion(r.board.quaternion).add(r.board.position)
    return v.y-s.water(v.x,v.z)
   }
   const grab=s.grab*flight
   r.pose(t,weight,s.lift*.38,s.splash+s.load*.71,{age,drive:s.lean,brake:s.load,kick:s.kick,cover:s.cover,
-   hand:s.hand*Math.sign(Math.sin(s.h)),bank:r.deck.rotation.z,height:above,
-   rail:s.rail,snap,slide,float,flight,twist:flight*s.spinSpeed/7.2,coil:s.coil,
+   hand:reach,bank:r.deck.rotation.z,height:above,
+   rail:s.rail,snap,slide,float,flight,rise:T.MathUtils.clamp(s.vy/7,-1,1),twist:flight*s.spinSpeed/7.2,coil:s.coil,
    impact:s.impact,extension:s.extension,grab,grabSide:s.grabSide,width:r.deck.scale.x})
   r.blend(T.MathUtils.smoothstep(age,0,.165))
-  if(s.hand>.55){
-   const tip=r.fingerTip(Math.sin(s.h))
+  if(Math.abs(reach)>.55){
+   const tip=r.fingerTip(reach)
    const wet=s.water(tip.x,tip.z)
-   uniforms.finger.value.set(tip.x,wet+.036,tip.z,T.MathUtils.smoothstep(s.hand,.55,.94)*(1-T.MathUtils.smoothstep(tip.y-wet,.11,.24)))
+   uniforms.finger.value.set(tip.x,wet+.036,tip.z,T.MathUtils.smoothstep(Math.abs(reach),.55,.94)*(1-T.MathUtils.smoothstep(tip.y-wet,.11,.24)))
   }
  }else{
+  s.reach=0
   poseAt(p.person,s.x,s.z,s.h,s.swimming?diveY-.147:deckY,bankAngle)
   if(!s.swimming)p.person.quaternion.copy(r.deck.quaternion)
   p.animate(s)
@@ -806,8 +839,8 @@ function sessionFrame(dt){
   $('dir').textContent=Math.cos(direction)>.58?'Vers la plage':Math.cos(direction)<-.58?'Vers le large':'Le long de la côte'
   const peak=s.wave??s.local().coming?.w
   const readout=$('waveInfo')
-  readout.hidden=s.spot!==4||!peak
-  if(!readout.hidden)readout.textContent=(peak.tube?'Tube':peak.soup?'Mousse':peak.soft?'Molle':'Vague')+' · '+peak.size.toFixed(1).replace('.',',')+' m au pic'
+  readout.hidden=(s.spot!==4&&s.spot!==8)||!peak
+  if(!readout.hidden)readout.textContent=(peak.tube?peak.left?'Tube à gauche':'Tube':peak.soup?'Mousse':peak.soft?'Molle':'Vague')+' · '+peak.size.toFixed(1).replace('.',',')+' m au pic'
   $('dial').style.transform='rotate('+(Math.PI-yaw)+'rad)'
  }
  const action=s.standing?(s.canLaunch?'Saut':s.trickZone==='face'?s.surfMove:''):

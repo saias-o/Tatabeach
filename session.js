@@ -11,7 +11,7 @@ export const outside=22
 export const lineup=-8+outside
 // Whitewater waves break well outside the peak, close
 // out quickly along the line and roll to the sand as foam that slowly runs out.
-export const soupEarly=18,soupShare=[.05,.22,.22,.22,.22,.12]
+export const soupEarly=18,soupShare=[.05,.22,.22,.22,.22,.12,.17,.15,.12]
 const follow=(a,b,k,dt)=>mix(a,b,1-exp(-k*dt))
 // Distances along the face are measured in units of this horizontal scale.
 // A broader base keeps the face of a nine metre wave rideable.
@@ -19,22 +19,32 @@ export const waveWidth=size=>1+.09*Math.max(0,size-5)-.16*(1-smooth(1,3.5,size))
 export function section(w,x){
  const u=x-w.center
  const z=w.z+.0024*u*u+.48*sin(.14*u+w.phase)
- const shoulder=1-smooth(52,135,abs(u))
+ // At Mundaka the bank runs left from the harbour, which shelters its far side.
+ const shoulder=(1-smooth(52,135,abs(u)))*(w.left?1-smooth(13,36,x):1)
  const soup=w.soup?1:0,lead=14+outside+soupEarly*soup
  const shoal=1-smooth(10+outside+14*soup,45+outside+14*soup,z)
  const energy=shoulder*smooth(-44,-22,z)
  // Once broken, a whitewater bore loses height as it travels.
  const spent=soup*(1-smooth(-29,lineup,z))
  const h=w.size*energy*(.44+.56*shoal)*(1-.06*(1-cos(.21*u+w.phase))*smooth(0,18,abs(u)))*(1-.42*spent)
- const broken=shoal*energy*smooth(.0,1.3,h)*(.33+.67*smooth(-8,4,lead-z-(soup?.16:.45)*abs(u)))
+ const peel=w.left?6-.52*u:.45*abs(u)
+ const broken=shoal*energy*smooth(.0,1.3,h)*(.33+.67*smooth(-8,4,lead-z-(soup?.16*abs(u):peel)))
  return {z,h,broken}
 }
 // The same envelope drives the overhanging sheet, barrel camera and scoring.
 export function curlAt(w,x,part=section(w,x)){
  if(!w.tube)return 0
+ const curl=smooth(-34,-24,part.z)*(1-smooth(8+outside,19+outside,part.z))*smooth(.46,.86,part.h)
+ if(w.left){
+  // Pitch beside the harbour first. The shoulder stays clear at the take-off
+  // until the line runs down the bank and the curtain closes behind the rider.
+  const along=w.center-x,launch=w.center-4.5+4.12*Math.max(0,16-w.z)
+  const front=Math.min(launch,clamp(14+(21-w.z)*1.71,10,72))
+  const tail=Math.max(-9,(14-w.z)*1.34)
+  return curl*smooth(tail-6,tail+1,along)*(1-smooth(front-6,front+4,along))
+ }
  const span=clamp(20+(9+outside-part.z)*1.75,17,72)
- return smooth(-34,-24,part.z)*(1-smooth(8+outside,19+outside,part.z))*smooth(.46,.86,part.h)*
-  (1-smooth(span-7,span+4,abs(x-w.center)))
+ return curl*(1-smooth(span-7,span+4,abs(x-w.center)))
 }
 // A cross-section through the last few metres of broken water. z is negative
 // toward the beach. The renderer samples this along the coast, the board uses
@@ -121,15 +131,21 @@ export class Session{
  }
  random(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296}
  fill(first){
+  const left=this.spot===8
   let z=first??this.waves.at(-1).z
   while(z<205&&this.waves.length<9){
    if(!this.count){
     this.batch++
     this.count=this.batch===1?3:3+Math.floor(this.random()*3)
     this.group=this.count
-    this.center=this.batch===1?0:Math.sin(this.batch*2.39)*27+(this.random()-.5)*19
-    this.power=(this.batch===1?4.25:3.26+this.random()*1.47)*[.76,.93,.97,1,1,1.12][this.spot]
-    this.hollow=this.spot>0&&(this.batch===1||this.random()<[0,.38,.43,.57,.53,.83][this.spot])
+    if(left){
+     this.center=6+4*this.random()
+     this.power=this.batch===1?4:3+this.random()
+    }else{
+     this.center=this.batch===1?0:Math.sin(this.batch*2.39)*27+(this.random()-.5)*19
+     this.power=(this.batch===1?4.25:3.26+this.random()*1.47)*[.76,.93,.97,1,1,1.12,.57,1.08][this.spot]
+     this.hollow=this.spot>0&&this.spot!==6&&(this.batch===1||this.random()<[0,.38,.43,.57,.53,.83,0,.7][this.spot])
+    }
     // Keep the second wave at full size for the tube lesson.
     if(this.spot===3){
      const n=this.batch===1?0:Math.floor(this.random()*(this.group-1))
@@ -138,19 +154,21 @@ export class Session{
     }
    }
    const i=this.group-this.count
-   if(this.waves.length)z+=(i?29+this.random()*10:61+this.random()*26)*[.8,.92,.89,1,1.14,1.04][this.spot]
+   if(this.waves.length)z+=(i?29+this.random()*10:61+this.random()*26)*[.8,.92,.89,1,1.14,1.04,.94,.98,1.14][this.spot]
    const size=this.power*(i===0?.73:i===1?1:.8+this.random()*.17)
-   const tube=this.hollow&&i===1
+   // One guaranteed barrel per set plus 73% of the others: ~80% of all waves.
+   const tube=left?(i===1||this.batch===1&&i===0||this.random()<.73):this.hollow&&i===1
    // The opening set stays clean so a first session always starts on a real wave.
    const soup=!tube&&this.batch>1&&this.random()<soupShare[this.spot]
    // About one wave in three is soft: it only lifts a board that is already moving fast.
    const soft=!tube&&!soup&&this.batch>1&&this.random()<.34
    // At Praia do Norte each crest gets its own peak height, in decimetres.
    // Keep the clean opening and the second-wave barrel for the coach.
-   const peak=this.spot===4?(10+Math.floor(this.random()*81))/10:
+   const peak=left?Math.round(clamp(size+(tube&&i!==1?.3:0),2,4)*10)/10:
+    this.spot===4?(10+Math.floor(this.random()*81))/10:
     this.spot===3&&i===this.smallIndex?this.smallHeight:
     tube?Math.max(4.76,size*1.14):soup?size*.8:size
-   this.waves.push({z,tube,soup,soft,center:this.center+6*sin(1.7*i),phase:this.random()*6.28,size:peak,width:waveWidth(peak),group:this.batch,index:i+1})
+   this.waves.push({z,tube,soup,soft,left,center:this.center+(left?2:6)*sin(1.7*i),phase:this.random()*6.28,size:peak,width:waveWidth(peak),group:this.batch,index:i+1})
    this.count--
   }
  }
@@ -318,6 +336,7 @@ export class Session{
   const support=this.state==='recover'?1:smooth(.35,1.9,d)*(1-smooth(6.7,9,d))
   const push=power*support*mult
   if(push>.08){
+   this.lastPump=this.t
    this.boost=push
    this.surge=Math.min(13.6,this.surge+push*2.35)
    this.splash=Math.max(this.splash,.46*push)
@@ -609,7 +628,7 @@ export class Session{
    this.vz=follow(this.vz,-4.6,4,dt);this.vx=follow(this.vx,0,3,dt)
    if(this.pearlT>.62)this.goUnder()
   }else if(this.state==='under'){
-   const hold=[4.4,4,3.8,3.6,3.2,3.4][this.spot]
+   const hold=[4.4,4,3.8,3.6,3.2,3.4,4.6,3.5,3.6][this.spot]
    this.breath=Math.max(0,this.breath-dt/hold)
    this.rise=Math.max(0,this.rise-dt*.1)
    this.vz=follow(this.vz,-1.9,1.5,dt);this.vx=follow(this.vx,0,1.5,dt)
@@ -657,7 +676,7 @@ export class Session{
   // Headland rock: bounce off it, and a standing rider goes down.
   if(this.solid?.(this.x,this.z)){
    this.x=ox;this.z=oz;this.vx*=-.25;this.vz*=-.25
-   if(this.upright||this.state==='air'){this.waterEntry(true);this.notice('Les rochers ! · Chute',2.2)}
+   if(this.upright||this.state==='air'){this.waterEntry(true);this.notice(this.spot===6?'Les pilotis ! · Chute':'Les rochers ! · Chute',2.2)}
   }
   if(abs(this.x)>=124.8||this.z>=79.9||this.z<=-45.95){
    if(this.standing)this.paddle()
@@ -669,7 +688,7 @@ export class Session{
   const p=ride?section(w,this.x):null
   const d=ride?(p.z-this.z)/w.width:0
   const curl=ride?curlAt(w,this.x,p):0
-  const lateral=abs(sin(this.h))
+  const lateral=w?.left?-sin(this.h):abs(sin(this.h))
   const inside=curl>.68&&d>2.42&&d<4.64&&lateral>.78&&this.t-this.start>.68&&!this.kick
   if(inside){
    if(!this.inTube){
@@ -707,9 +726,9 @@ export class Session{
   if(this.autoPump)return 'Pompage · Flexion'
   if(this.charge)return this.pumpPower>.92?'Relâche X maintenant · Relance maximale':'X · Relâche pour accélérer'
   if(this.inTube)return this.touchTime>=.4?'Paroi touchée · Ressors debout':this.hand>.18?'Garde la main sur la paroi':'Ctrl · Pomper     T maintenu · Toucher la paroi'
-  if(this.state==='surf'&&this.wave?.tube&&this.scoredTube!==this.wave&&this.t-this.start<3.6)return 'Q / D · Longe la plage pour entrer sous la lèvre'
+  if(this.state==='surf'&&this.wave?.tube&&this.scoredTube!==this.wave&&this.t-this.start<3.6)return this.wave.left?'Q ou ← · Vire à gauche, puis relâche sous la lèvre':'Q / D · Longe la plage pour entrer sous la lèvre'
   const {coming:w}=this.local()
-  if(this.state==='glide'&&this.wave?.tube)return 'Vague à tube  ·  Espace puis Q ou D'
+  if(this.state==='glide'&&this.wave?.tube)return this.wave.left?'Vague à tube · Espace puis Q ou ←':'Vague à tube  ·  Espace puis Q ou D'
   if(this.state==='glide'&&this.wave?.soup)return 'Vague de mousse  ·  Espace pour te lever'
   if(this.state==='surf'&&this.wave?.soup&&this.t-this.start<2.6)return 'Vague de mousse · Plus lente, elle s’essouffle vite'
   if(this.state==='glide')return 'La vague te porte  ·  Espace pour te lever'

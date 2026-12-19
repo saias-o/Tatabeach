@@ -150,8 +150,25 @@ function leaves(root,map){
  return {add,bridge,finish}
 }
 
-function grove(root,height,walls,k){
- const rand=seed(92834),fronds=leaves(root,leafAtlas()),crowns=leaves(root,crownAtlas())
+let shrubAtlas
+export function shrubs(root,rand){
+ const crowns=leaves(root,shrubAtlas??=crownAtlas())
+ function tuft(x,y,z,w,h,kind){
+  const a=PI*rand(),tone=.76+.49*rand()
+  for(let i=0;i<3;i++){
+   const u=cos(a+i*PI/3)*w*.5,v=sin(a+i*PI/3)*w*.5
+   for(const top of [0,1])for(const side of [-1,1]){
+    const p=new V(x+side*u,y+top*h,z+v*side)
+    const id=crowns.add(p,(kind+(side===1?.998:.002))*.25,top,(top?1.18:.51)*tone)
+    if(top&&side===1)crowns.bridge(id-3)
+   }
+  }
+ }
+ return {tuft,finish:crowns.finish}
+}
+
+export function grove(root,height,walls,k,layout){
+ const rand=seed(92834),fronds=leaves(root,leafAtlas()),{tuft,finish}=shrubs(root,rand)
  const shade=[]
  function palm(x,z,h){
   const y=height(x,z)-.23,lean=(rand()-.47)*h*.52,blow=h*(.04+rand()*.16)
@@ -179,17 +196,6 @@ function grove(root,height,walls,k){
    }
   }
  }
- function tuft(x,y,z,w,h,kind){
-  const a=PI*rand(),tone=.76+.49*rand()
-  for(let i=0;i<3;i++){
-   const u=cos(a+i*PI/3)*w*.5,v=sin(a+i*PI/3)*w*.5
-   for(const top of [0,1])for(const side of [-1,1]){
-    const p=new V(x+side*u,y+top*h,z+v*side)
-    const id=crowns.add(p,(kind+(side===1?.998:.002))*.25,top,(top?1.18:.51)*tone)
-    if(top&&side===1)crowns.bridge(id-3)
-   }
-  }
- }
  function tree(x,z,h){
   const y=height(x,z)
   const a=new V(x,y-.25,z),b=new V(x+.35,y+h*.52,z)
@@ -203,6 +209,7 @@ function grove(root,height,walls,k){
    tuft(top.x,top.y-h*.21,top.z,h*(.46+.33*rand()),h*(.36+.19*rand()),j%4)
   }
  }
+ function northShore(){
  for(const s of [-1,1]){
   for(let i=0;i<13;i++){
    const x=s*(25+i*8.15+rand()*3.5),z=-76.5-rand()*5-3*sin(x*.14)
@@ -234,7 +241,10 @@ function grove(root,height,walls,k){
   tuft(x,.3,z+7,10+rand()*8,5+rand()*5,i%4)
   if(i<24&&i%5===1)palm(x,z+8,12+rand()*7)
  }
- const triangles=fronds.finish()+crowns.finish()
+ }
+ if(layout)layout(palm,tree,tuft)
+ else northShore()
+ const triangles=fronds.finish()+finish()
  return {triangles,shadows(c){
   for(const [x,z,r,d] of shade){
    c.save();c.translate((x+80)*12.8,(z+116)*12.8);c.scale(r*12.8,d*12.8)
@@ -244,7 +254,7 @@ function grove(root,height,walls,k){
   }
  }}
 }
-function lettering(root,x,y,z,w,h,words,paint,ink,angle=0){
+export function lettering(root,x,y,z,w,h,words,paint,ink,angle=0){
  const canvas=document.createElement('canvas')
  canvas.width=768;canvas.height=Math.round(768*h/w)
  const c=canvas.getContext('2d')

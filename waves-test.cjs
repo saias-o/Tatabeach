@@ -44,7 +44,7 @@ for(const [type,heights] of Object.entries(samples)){
 }
 console.log('Nazaré: all 81 heights for each family, takeoffs and barrel exits passed')
 
-for(const spot of [0,3,5]){
+for(const spot of [0,3,5,6,7,8]){
  const s=new Session(71,undefined,spot),groups=new Map(),heights=new Set()
  const [first,peak]=s.waves
  if(spot===0)assert(Math.abs(peak.size-3.23)<1e-6)
@@ -59,6 +59,12 @@ for(const spot of [0,3,5]){
    groups.get(w.group).push(w)
    if(w.size>=2&&w.size<=3&&Number.isInteger(10*w.size))heights.add(w.size)
    if(spot===0)assert(!w.tube&&w.size<=.76*4.73)
+   if(spot===6)assert(!w.tube&&w.size>1.08&&w.size<2.7)
+   if(spot===7)assert(w.size>=2&&w.size<5.83)
+   if(spot===8){
+    assert(w.left&&w.size>=2&&w.size<=4)
+    if(w.tube)assert(!w.soft&&!w.soup)
+   }
    if(spot===5)assert(w.size>=2&&w.size<6.05)
   }
   s.waves=[];s.fill(27.5)
@@ -70,15 +76,41 @@ for(const spot of [0,3,5]){
   assert(complete.every(set=>set.some(w=>w.size>=2&&w.size<=3)))
   assert(complete.some(set=>set[1].size>5))
  }
+ if(spot===7)assert(tubeRate>.61&&tubeRate<.79)
+ if(spot===8){
+  const waves=complete.flat(),rate=waves.filter(w=>w.tube).length/waves.length
+  assert(first.tube&&peak.tube&&tubeRate===1)
+  assert(rate>.77&&rate<.83)
+  console.log('Mundaka',waves.length,'waves,',100*rate,'% barrels')
+ }
  if(spot===5){
   assert(tubeRate>.74&&tubeRate<.92)
   assert(complete.some(set=>set.some(w=>w.soup)))
  }
- console.log(['Quiberon','','','Tahiti','','Pipeline'][spot],complete.length,'sets checked')
+ console.log(['Quiberon','','','Tahiti','','Pipeline','Cocoa Beach','Cape Hatteras','Mundaka'][spot],complete.length,'sets checked')
+}
+
+// On the moving left, the opening travels towards Laida and shuts behind us.
+for(const dir of [-1,1]){
+ const s=new Session(71,undefined,8),w=s.waves[0]
+ assert.equal(curlAt({...w,z:18},0),0)
+ assert.equal(curlAt({...w,z:12},0),1)
+ assert.equal(curlAt({...w,z:14},-48),0)
+ assert.equal(curlAt({...w,z:-11},0),0)
+ assert.equal(curlAt({...w,z:-11},-48),1)
+ s.act('KeyR')
+ for(let i=0;i<800&&s.state!=='glide';i++)tick(s,0,1)
+ assert.equal(s.state,'glide')
+ for(let i=0;i<30;i++)tick(s)
+ s.act('Space')
+ for(let i=0;i<82;i++)tick(s,dir)
+ for(let i=0;i<1300&&!s.scoredTube;i++)tick(s)
+ if(dir<0)assert(s.scoredTube===w&&s.insideTime>5&&s.x< -55)
+ else assert(!s.scoredTube&&s.insideTime===0)
 }
 
 // Check the water/ground crossing from the last trough through the backwash.
-for(let spot=0;spot<6;spot++){
+for(let spot=0;spot<9;spot++){
  const s=new Session(71,undefined,spot),x=0
  const margin=()=>s.water(x,-44)-beachGrade(spot)*(-beachCurve(x,spot))
  const sample=t=>{
@@ -96,4 +128,4 @@ for(let spot=0;spot<6;spot++){
   assert.equal(next.water(x,z),s.water(x,z))
  }
 }
-console.log('All six shores: run-up, foam, drainage and continuity passed')
+console.log('All nine shores: run-up, foam, drainage and continuity passed')

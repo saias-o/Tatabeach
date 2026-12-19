@@ -1,4 +1,4 @@
-# TATABEACH · Six horizons
+# TATABEACH · Neuf horizons
 
 [Télécharger le jeu hors ligne](https://raw.githubusercontent.com/saias-o/Tatabeach/main/Tatabeach.html) · [Voir le ressac à Pipeline](Apercus/Rivage-Pipeline.mp4) · [Licence GPL v3](LICENSE)
 
@@ -20,7 +20,7 @@ Choisir **Aventure** pour lire le prologue. **Continuer** reprend sur la plage d
 - Appuyer sur **E** devant la cabane orange pour accepter une mission de Tane. Après avoir réalisé l’objectif, revenir voir le coach pour encaisser la prime et prendre la mission suivante. À Lacanau, les cabanes se trouvent à gauche du poste de secours quand on regarde la ville depuis la plage. À La Torche, traverse la grande plage jusqu’aux dunes. Le blockhaus à demi enfoui se trouve à gauche des cabanes, du côté de la pointe.
 - Avancer dans l’eau pour commencer à ramer. Au bord de l’eau, **E** permet de rejoindre directement le pic. Revenir vers le sable en ramant ou à la nage. **B** ramène directement sur la plage.
 - Face aux cabanes depuis la mer, Mila vend des planches à droite. À gauche, la cabane du joueur permet de retrouver les planches achetées. Une nouvelle planche est équipée dès son achat.
-- Le carnet **M** affiche le suivi des missions et les six spots. À pied, les billets débloquent les destinations dans l’ordre. Le premier spot est Quiberon. Un billet reste valable lors des trajets suivants.
+- Le carnet **M** affiche le suivi des missions et les neuf spots. À pied, les billets débloquent les destinations dans l’ordre. Le premier spot est Quiberon. Un billet reste valable lors des trajets suivants.
 
 | Étape | Spot | Billet | Missions |
 | --- | --- | ---: | ---: |
@@ -30,8 +30,13 @@ Choisir **Aventure** pour lire le prologue. **Continuer** reprend sur la plage d
 | 4 | Tahiti | 960 € | 5 |
 | 5 | Nazaré | 1 150 € | 3 |
 | 6 | Pipeline, Hawaï | 1 350 € | 3 |
+| 7 | Cocoa Beach, Floride | 1 450 € | 3 |
+| 8 | Cape Hatteras, Caroline du Nord | 1 650 € | 3 |
+| 9 | Mundaka, Pays basque espagnol | 1 850 € | 3 |
 
-Le départ se fait avec 50 € et la Corail. Chaque vague surfée pendant au moins deux secondes rapporte 40 € en plus des primes des 21 missions. Pour surfer sans billet, choisir un spot dans la liste en haut à gauche du menu, puis cliquer sur **Surf libre**. La progression du carnet se fait en aventure.
+Le départ se fait avec 50 € et la Corail. Chaque vague surfée pendant au moins deux secondes rapporte 40 € en plus des primes des 30 missions.
+
+En **Surf libre**, choisir un spot dans la liste en haut à gauche du menu pour y surfer sans billet. Rejoindre le sable à la rame ou à la nage pour passer automatiquement à pied, ou utiliser **B** ou le bouton **Plage** pour sortir immédiatement. Sur la plage, marcher avec **ZQSD** ou les flèches. Pour repartir, avancer dans l’eau ou appuyer sur **E** au bord pour rejoindre le pic. La progression du carnet reste réservée à l’aventure.
 
 | Planche | Prix | Vitesse | Rame | Virage | Accroche |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -62,6 +67,8 @@ La planche pointe vers le large. Pour passer la barre, ramer et plonger juste av
 | Maj + direction | Faire déraper la planche |
 | T maintenu ou bouton Toucher la vague | Effleurer la paroi dans un tube |
 | F | Nager ou reprendre la planche |
+| B | Revenir à pied sur la plage du spot |
+| E au bord de l’eau | Rejoindre le pic |
 | Souris / molette | Regarder autour de soi sans cliquer, la caméra revient seule derrière toi / zoomer |
 | V / C | Regarder derrière / recentrer tout de suite |
 | H / Échap | Masquer les aides / mettre en pause et libérer la souris |
@@ -92,13 +99,35 @@ La plage d’ʻEhukai longe le récif sur la côte nord d’Oʻahu. Le poste de 
 
 La [vue aérienne publiée par Red Bull](https://www.redbull.com/us-en/spot-check-pipeline-hawaii) et les [photos de la plage et du parc de Jordan Outside](https://www.jordanoutside.com/ehukai-beach-park-banzai-pipeline-oahu-hawaii) ont servi de références pour les couleurs du récif, le rivage, la végétation et le panneau bleu. Le décor est généré en 3D avec des distances adaptées au jeu.
 
+### À Cocoa Beach
+
+[Depuis le pic](Apercus/Cocoa-pic.jpg), regarde vers le large pour voir le soleil se lever derrière le [pavillon du ponton](Apercus/Cocoa-pier.jpg). Les vagues de 1,1 à 2,7 m sont propices aux relances. Appuie sur **Ctrl** pour pomper en longeant la face. Évite les pilotis et les traverses du [ponton](Apercus/Cocoa.jpg).
+
+Les [photos de Westgate](https://www.westgateresorts.com/blog/download-westgate-cocoa-beach-wallpaper/) ont servi de références pour la charpente, le toit de chaume et les couleurs du ciel. [Vue du rivage](Apercus/Cocoa-plage.jpg)
+
+### À Cape Hatteras
+
+[Le phare et ses dunes](Apercus/Hatteras.jpg) reprennent la configuration du [site historique de Buxton photographié par le National Park Service](https://www.nps.gov/places/000/historic-cape-hatteras-lighthouse-site.htm), avant le déplacement du phare en 1999. Les distances et la hauteur du phare sont adaptées à la caméra du jeu. [Vue depuis les dunes](Apercus/Hatteras-dune.jpg)
+
+[Au pic](Apercus/Hatteras-pic.jpg), les séries de 2 à 5,8 m offrent souvent un tube sur la deuxième vague. La première série en comporte toujours un.
+
+### À Mundaka
+
+La gauche déroule depuis le port vers Laida sur un banc de sable. Dans le jeu, les vagues mesurent **2 à 4 m** au pic et **environ quatre vagues sur cinq** forment un tube. Les deux premières vagues de la session sont creuses. Chaque série suivante offre au moins un tube sur sa deuxième vague.
+
+Au signal, fais demi-tour avec **R**, rame avec **Z** ou **↑** et lève-toi avec **Espace**. Tourne à gauche avec **Q** ou **←** pendant environ une seconde sur la Corail. Relâche la direction quand la planche longe la face. Maintiens **T** pour toucher la paroi et garde ta ligne jusqu’à la sortie.
+
+[Depuis le pic](Apercus/Mundaka-pic.jpg) · [Santa María](Apercus/Mundaka-eglise.jpg) · [L’escalier](Apercus/Mundaka-escalier.jpg) · [L’estuaire](Apercus/Mundaka-estuaire.jpg) · [Le port](Apercus/Mundaka-port.jpg) · [La gauche](Apercus/Mundaka-gauche.jpg) · [Dans le tube](Apercus/Mundaka-tube.jpg)
+
+Le décor en 3D s’inspire de la [vue aérienne publiée par Oxbow](https://www.oxbowshop.com/en/blog/films-videos/mundaka-the-legendary-day-full-lenght), des [photos du village et du port](https://www.arquitecturaydiseno.es/estilo-de-vida/este-pueblo-pais-vasco-es-mas-bonito-espana-para-viajar-agosto-segun-national-geographic_10777) et des [vues d’Urdaibai et de la chapelle Santa Katalina](https://www.hola.com/viajes/20241128731655/ruta-por-urdaibai-escapada-excursion-3-dias-pais-vasco/). La [description de la vague par l’office de tourisme](https://www.mundakaturismo.com/es-es/surf/Paginas/surf.aspx) et la [photo du tube de Víctor Fraile](https://www.redbull.com/es-es/surf-tras-la-camara-victor-fraile) ont guidé le sens du déferlement et la couleur de l’eau. Les distances sont réduites pour le jeu.
+
 ### À Nazaré
 
 Chaque vague reçoit une hauteur au pic de **1 à 9 m**, tirée au hasard par pas de 10 cm. Les mousses, les vagues classiques et les tubes couvrent toute la plage de hauteurs. La boussole indique le type et la hauteur au pic de la vague qui approche ou de celle que tu surfes. La hauteur locale varie entre le large, le pic, les épaules et le bord.
 
 ### Au bord de l’eau
 
-Sur les six plages, les vagues terminent leur course en petits rouleaux. L’eau monte plus loin sur les plages en pente douce, puis laisse une bande de sable mouillé et des bulles en repartant. Les séries se poursuivent quand on entre dans l’eau à pied et quand on revient jusqu’au sable. Le raccourci **E** pour rejoindre le pic lance toujours une série d’ouverture.
+Sur les neuf plages, les vagues terminent leur course en petits rouleaux. L’eau monte plus loin sur les plages en pente douce, puis laisse une bande de sable mouillé et des bulles en repartant. Les séries se poursuivent quand on entre dans l’eau à pied et quand on revient jusqu’au sable. Le raccourci **E** pour rejoindre le pic lance toujours une série d’ouverture.
 
 [Voir le ressac à Pipeline en vidéo](Apercus/Rivage-Pipeline.mp4) · [La Torche](Apercus/Rivage-Torche.jpg) · [Nazaré](Apercus/Rivage-Nazare.jpg) · [Quiberon](Apercus/Rivage-Quiberon.jpg) · [Lacanau](Apercus/Rivage-Lacanau.jpg) · [Tahiti](Apercus/Rivage-Tahiti.jpg)
 
@@ -110,12 +139,12 @@ Environ une vague sur cinq est une vague de mousse, une sur vingt à Quiberon et
 
 Tu peux pomper sous la lèvre avec **Ctrl**, y compris en gardant la main sur la paroi. Les pressions successives cumulent la poussée comme sur la face. Le surfeur reste plus bas à la remontée pour passer sous la crête.
 
-Dès Lacanau, la deuxième vague de la série d’ouverture forme un tube. Par la suite, seules certaines séries en contiennent un. Passe la première vague en canard, attends au pic, puis appuie sur **R** quand le message de demi-tour apparaît. Rame vers la plage, lève-toi avec **Espace**, tourne avec **Q** ou **D** environ une seconde et relâche pour suivre la face. Dès que tu passes sous la lèvre, la caméra se place automatiquement derrière toi dans le tube et regarde vers la sortie. Garder **V** enfoncé ou faire glisser la souris la libère.
+À Lacanau, La Torche, Tahiti, Nazaré, Pipeline et Cape Hatteras, la deuxième vague de la série d’ouverture forme un tube. Passe la première vague en canard et attends au pic. À Mundaka, tu peux partir dès la première vague. Appuie sur **R** quand le message de demi-tour apparaît. Rame vers la plage, lève-toi avec **Espace**, tourne avec **Q** ou **D** environ une seconde puis relâche pour suivre la face. À Mundaka, choisis **Q** pour prendre la gauche. Dès que tu passes sous la lèvre, la caméra se place automatiquement derrière toi dans le tube et regarde vers la sortie. Garder **V** enfoncé ou faire glisser la souris la libère.
 
 - **Dans le bleu** demande une seconde continue dans le tube et une sortie debout.
 - **Du bout des doigts** demande en plus un contact continu de 0,4 s avec la paroi. Garde **T** enfoncé ou maintiens le bouton affiché. Une chute avant la sortie ou juste après l’ouverture annule la tentative.
 
-Les six spots sont des interprétations des lieux réels. Les conditions sont fictives. Les vagues arrivent par séries de trois à cinq, espacées par des accalmies. La portance et la glisse sont modélisées avec des approximations pour le temps réel.
+Les neuf spots sont des interprétations des lieux réels. Les conditions sont fictives. Les vagues arrivent par séries de trois à cinq, espacées par des accalmies. La portance et la glisse sont modélisées avec des approximations pour le temps réel.
 
 ## Développement
 
@@ -133,8 +162,10 @@ node physics.cjs
 - `rail-spray.js` anime les projections d’eau des virages, des décollages et des réceptions.
 - `node waves-test.cjs` vérifie les 81 hauteurs par famille à Nazaré et simule des départs et des sorties de tube à cinq hauteurs. Il contrôle aussi les séries à Quiberon, Tahiti et Pipeline.
 - `pipeline.js` crée les reliefs, les arbres, les maisons, le parc et le poste de secours de la North Shore. Après compilation, `node pipeline-test.cjs` teste le passage sous la lèvre et produit huit captures hors ligne.
-- `swash.js` transmet le profil du ressac de `session.js` aux shaders du sable et de l’eau. `node waves-test.cjs` contrôle la montée et le retrait sur les six plages. Après compilation, `node shore-test.cjs` capture neuf vues de contrôle dans Chrome. L’option `--movie` produit un aperçu vidéo muet de 7,5 s à Pipeline avec FFmpeg.
+- `swash.js` transmet le profil du ressac de `session.js` aux shaders du sable et de l’eau. `node waves-test.cjs` contrôle la montée et le retrait sur les neuf plages. Après compilation, `node shore-test.cjs` capture neuf vues de contrôle dans Chrome. L’option `--movie` produit un aperçu vidéo muet de 7,5 s à Pipeline avec FFmpeg.
 - `island.js` crée les plages, les bâtiments, les décors régionaux et les collisions.
+- `eastcoast.js` construit les deux spots américains de la côte Est. Après compilation, `node east-test.cjs` produit sept vues dans Chrome hors ligne.
+- `mundaka.js` construit les deux rives de l’estuaire, le port et la chapelle. `urdaibai.js` dessine les collines boisées. `atalaya.js` modélise Santa María, les remparts et les escaliers. `node waves-test.cjs` contrôle la proportion de tubes et le sens de déferlement. Après compilation, `node mundaka-test.cjs` teste les collisions, le départ à gauche, le contact avec la paroi et la sortie debout, puis enregistre les vues du spot dans `Apercus`.
 - `village.js` génère les maisons bretonnes et leurs matériaux. `gardens.js` crée les chemins et la végétation. Lancer `node village-test.cjs` après compilation pour capturer six vues de contrôle dans Chrome. La caméra de test est réservée à cette commande.
 - `career.js` gère les objectifs, les achats, les voyages et la sauvegarde. `journal.js` affiche les dialogues et le carnet.
 - `session.js` gère les séries, la progression des vagues et les transitions entre nage, rame, départ, surf, dépassement et chute.

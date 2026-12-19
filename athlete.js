@@ -105,14 +105,15 @@ export function athlete(alt=false){
   bone.quaternion.copy(q[par]).invert().multiply(rotation)
   p[i].copy(bone.position).applyQuaternion(q[par]).add(p[par])
  }
- function solve(i,end,pole,tip){
+ function solve(i,end,pole,tip,released=0,roll=0){
   const start=offset[i].clone().applyQuaternion(q[parent[i]]).add(p[parent[i]])
   const axis=end.clone().sub(start),a=offset[i+1].length(),b=offset[i+2].length()
   // Soft extension keeps elbows away from the straight-arm IK singularity.
   const length=axis.length(),reach=a+b
   const soft=i>=15?.061:(end.z>.66?.009:0)
-  const d=soft&&length>reach-soft?reach-soft*Math.exp(-(length-reach+soft)/soft):
+  let d=soft&&length>reach-soft?reach-soft*Math.exp(-(length-reach+soft)/soft):
     T.MathUtils.clamp(length,Math.abs(a-b)+.0001,reach-.00005)
+  if(released)d=mix(d,clamp(d,reach*.51,reach*.991),released)
   axis.normalize()
   const line=(a*a+d*d-b*b)/(2*d)
   const elbow=pole.addScaledVector(axis,-pole.dot(axis)).normalize().multiplyScalar(Math.sqrt(Math.max(0,a*a-line*line))).addScaledVector(axis,line)
@@ -121,11 +122,22 @@ export function athlete(alt=false){
    const par=q[parent[k]],ref=offset[k+1].clone().applyQuaternion(par).normalize()
    fk(k,new T.Quaternion().setFromUnitVectors(ref,v.normalize()).multiply(par))
   }
-  align(i,elbow.clone())
-  align(i+1,axis.multiplyScalar(d).sub(elbow))
+  const forearm=axis.multiplyScalar(d).sub(elbow)
+  align(i,elbow)
+  align(i+1,forearm)
+  // Share the turn toward the rail across both segments. Rotating around
+  // their own axes keeps the elbow and wrist on the solved path.
+  if(roll){
+   fk(i,new T.Quaternion().setFromAxisAngle(elbow,roll*.5).multiply(q[i]))
+   fk(i+1,new T.Quaternion().setFromAxisAngle(forearm,roll).multiply(q[i+1]))
+  }
   if(tip.isQuaternion)fk(i+2,tip)
   else{
    const hand=i+2,dir=rest[hand===17?29:30].clone().sub(rest[hand]).normalize().applyQuaternion(q[i+1])
+   // Once off the deck, the hand follows the solved forearm. Keep a little
+   // independent wrist movement even when the target is out of reach.
+   tip.normalize()
+   if(released)tip.lerp(forearm.clone().addScaledVector(tip,.27).normalize(),released)
    fk(hand,new T.Quaternion().setFromUnitVectors(dir,tip.normalize()).multiply(q[i+1]))
   }
  }
@@ -135,9 +147,10 @@ export function athlete(alt=false){
   fk(13,shoulders);fk(14,shoulders)
   fk(21,shoulders.clone().slerp(look,.65));fk(22,look)
  }
- function fingers(curl){
+ function fingers(leftCurl,rightCurl=leftCurl){
   for(let j=23;j<47;j++){
    const right=j%2===0,k=Math.floor((j-23)/2)%3
+   const curl=right?rightCurl:leftCurl
    bones[j].rotation.set(-.38*curl,(right?1:-1)*curl*(k?.81:.27),0)
   }
  }
@@ -199,6 +212,8 @@ export function athlete(alt=false){
   fingers(.48)
  }
  const controls=new T.Object3D(),arms=[new T.Object3D(),new T.Object3D()]
+ const armLength=offset[16].length()+offset[17].length()
+ const handLength=rest[33].distanceTo(rest[17])
  function surf(t,turn,air,splash,ride){
   cuff.visible=true
   const steer=clamp(turn/3,-1,1),pressure=Math.abs(steer)
@@ -239,17 +254,17 @@ export function athlete(alt=false){
   // Rear hand takes the rail between the feet. Keep the free arm out for balance.
   const railSide=-(ride?.grabSide||1)
   if(grab){
-   base.lerp(vec(railSide*.041,alt?.342:.374,.046),grab)
-   hips.slerp(angle(-.17,1.22,railSide>0?-.44:.12),grab)
-   lean.slerp(angle(-.21,railSide>0?1.64:1.08,0).premultiply(angle(0,0,railSide>0?-1.77:1.16)),grab)
+   base.lerp(vec(-.018,alt?.303:.365,.015),grab)
+   hips.slerp(angle(-.17,1.22,0).premultiply(angle(0,0,-.28*railSide)),grab)
+   lean.slerp(angle(-.18,railSide>0?2.12:1.13,0).premultiply(angle(0,0,railSide>0?-1.31:.99)),grab)
    look.slerp(angle(-.15,.42,-.49*railSide),grab)
   }
-  const extend=ease(Math.abs(touch),0,1),side=Math.sign(touch)
+  const extend=ease(Math.abs(touch),.012,.988),side=Math.sign(touch)
   if(extend>0){
-   base.lerp(vec(side*.193,(alt?.448:.49)-.11*coil+.17*extension,.04),extend)
+   base.lerp(vec(side*.164,(alt?.40:.46)-.11*coil+.17*extension,.04),extend)
    hips.slerp(angle(-.09,1,.05*side),extend)
    // Tilt the torso across the rail. The board is already banked up the wave.
-   lean.slerp(angle(-.08,.43,0).premultiply(angle(0,0,-1.19*side)),extend)
+   lean.slerp(angle(-.08,.43,0).premultiply(angle(0,0,-1.12*side)),extend)
    look.slerp(angle(.045,.15,0).premultiply(angle(0,0,-.71*side)),extend)
   }
   const age=ride?.age??5
@@ -262,6 +277,20 @@ export function athlete(alt=false){
    look.slerpQuaternions(angle(-.36),look.clone(),ease(age,.14,.71))
   }
   trunk(base,hips,lean,look)
+  // Trail the fingertips behind the shoulder. Follow the bank with the
+  // knees so a steeper face doesn't fold the elbow back into the rider.
+  let drag
+  if(extend){
+   drag=origin(side<0?15:18).addScaledVector(vec(side*.34,-.81,.42),armLength)
+   if(ride.height){
+    const tip=drag.clone().addScaledVector(vec(side*.23,-.84,.21),handLength)
+    const y0=tip.y
+    for(let j=0;j<3;j++)tip.y-=clamp(.8*ride.height(tip),-.15,.15)
+    drag.y+=tip.y-y0
+    base.y+=extend*clamp(tip.y-y0,.30-base.y,.59-base.y)
+    trunk(base,hips,lean,look)
+   }
+  }
   for(const sign of [-1,1]){
    const left=sign<0,i=left?15:18
    const step=ease(age,left?.205:.26,left?.48:.568)
@@ -282,31 +311,35 @@ export function athlete(alt=false){
    hand.x+=.21*rail+sign*.37*wind
    hand.y+=sign*(.24*rail+.26*snap)+.17*float+.19*flight-.27*coil+(.32+.09*sign)*extension-.22*impact
    hand.z-=sign*(.18*float+.12*Math.abs(slide)+.12*extension-.15*coil)
-   if(grab)hand.lerp(left?vec(railSide*.274*(ride.width||1),.115,.091):vec(-railSide*.46,.96,-.54),grab)
    const release=ease(age,left?.409:.362,.686)
-   const support=vec(sign*.224,.101,-.247)
-   if(age<.7)hand.lerpVectors(support,hand.clone(),release)
-   const reach=sign===side?extend:0
-   if(reach){
-    const target=origin(i)
-    target.x+=sign*.083;target.z+=.031;target.y=.139
-    const finger=target.clone().add(vec(sign*.034,-.14,.09))
-    if(ride.height){
-     for(let j=0;j<3;j++)finger.y-=clamp(.73*ride.height(finger),-.14,.14)
-     target.y=clamp(finger.y+.125,.048,.29)
-    }
-    hand.lerp(target,reach)
-   }
    const elbow=vec(sign*.46,.46,.74).lerp(arm.pole.multiplyScalar(.27).add(vec(.41,-.88,-sign*.06)),release)
    const palm=vec(0,-.24,-1).lerp(arm.dir.lerp(vec(-.25,-.36,-sign),.82),release)
    if(extension>0)palm.lerp(vec(-.24,-.12,-sign),extension)
-   if(grab&&left){
-    elbow.lerp(vec(railSide*.67,.11,.88),grab)
-    palm.lerp(vec(-railSide*.19,-1,-.28),grab)
+   if(flight){
+    // Lead with the front arm, draw in through the spin and open for landing.
+    const rise=ride.rise||0,spin=Math.abs(twist)
+    const sweep=vec(sign*(.89-.11*spin),(left?-.29:.04)+.19*rise,-.29-.11*sign*twist).applyQuaternion(lean)
+    hand.lerp(origin(i).addScaledVector(sweep,armLength),flight)
+    elbow.lerp(vec(sign*.32,-.56,.82).applyQuaternion(lean),flight)
+    palm.lerp(sweep,flight)
    }
-   solve(i,hand,elbow.lerp(vec(sign*.52,.24,.46),reach),palm.lerp(vec(sign*.31,-.85,.56),reach))
+   if(grab){
+    hand.lerp(left?vec(railSide*.274*(ride.width||1),.115,.091):
+     origin(i).addScaledVector(vec(-railSide*.55,.39,-.71),armLength),grab)
+    elbow.lerp(left?vec(.14,.08,.91):vec(-railSide*.53,-.42,.51),grab)
+    if(left)palm.lerp(vec(railSide*.07,-1,.06),grab)
+   }
+   if(extend){
+    const wet=sign===side
+    hand.lerp(wet?drag:origin(i).addScaledVector(vec(sign*.58,-.26,-.69),armLength),extend)
+    if(wet)hand.y-=.14*sin(PI*extend)
+    elbow.lerp(wet?vec(sign*.17,.04,.69):vec(sign*.64,-.42,.46),extend)
+    palm.lerp(wet?vec(sign*.25,-.88,.41):vec(sign*.12,-.15,-1),extend)
+   }
+   if(age<.7)hand.lerpVectors(vec(sign*.224,.101,-.247),hand.clone(),release)
+   solve(i,hand,elbow,palm,release,left?grab*(railSide>0?-1.38:.17):0)
   }
-  fingers(.148+.82*grab)
+  fingers(.148+.82*grab,.148)
  }
  function paddle(s){
   const stroke=s.stroke,w=s.strokeWeight

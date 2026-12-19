@@ -49,12 +49,40 @@ const esbuild=require('esbuild'),{chromium}=require('playwright-core')
      maxDrift=Math.max(maxDrift,Math.hypot(v.x-.016,v.y-.129,v.z-(k===4?.389:-.29)))
     }
    }
-   return {bones:bones.length,vertices:w.count,triangles:g.index.count/3,err,maxDrift,gripError,frames,hips}
+   // Follow each arm through the reach, the jump and the grab on both rails.
+   // Measure the actual bones after IK, including the first knuckle of the hand.
+   const pos=i=>bones[i].getWorldPosition(v.clone())
+   let wristBend=0,elbowBend=0,wetError=0,armStep=0
+   for(const side of [-1,1])for(const mode of ['tube','air','grab']){
+    const height=p=>p.y-.04-.16*(side*p.x-.65)
+    let prev
+    for(let j=0;j<=50;j++){
+     const u=j/50,flight=mode==='tube'?0:mode==='air'?u:1
+     const grab=mode==='grab'?u:0,width=side>0?.91:1.1
+     a.surf(2+u*.36,side,flight,0,{flight,twist:side*flight,rise:1-2*u,grab,grabSide:side,width,
+      hand:mode==='tube'?side*u:0,cover:+(mode==='tube'),bank:side*.6,height})
+     a.root.updateMatrixWorld(true)
+     for(const i of [15,18]){
+      const upper=pos(i+1).sub(pos(i)),lower=pos(i+2).sub(pos(i+1)),palm=pos(i===15?29:30).sub(pos(i+2))
+      wristBend=Math.max(wristBend,lower.angleTo(palm)*180/Math.PI)
+      elbowBend=Math.max(elbowBend,upper.angleTo(lower)*180/Math.PI)
+     }
+     const arms=bones.slice(15,21).map(b=>b.quaternion.clone())
+     if(prev)arms.forEach((q,i)=>armStep=Math.max(armStep,q.angleTo(prev[i])*180/Math.PI))
+     prev=arms
+     if(j===50&&mode==='tube')wetError=Math.max(wetError,Math.abs(height(a.fingerTip(side))))
+     if(grab===1)gripError=Math.max(gripError,pos(17).distanceTo(v.set(-side*.274*width,.115,.091)))
+    }
+   }
+   return {bones:bones.length,vertices:w.count,triangles:g.index.count/3,err,maxDrift,gripError,frames,hips,wristBend,elbowBend,wetError,armStep}
   })
  })
  console.log(results)
  for(const r of results){
   assert.equal(r.bones,55);assert(r.err<.001);assert(r.maxDrift<.006);assert(r.gripError<.025)
+  assert(r.wristBend<18&&r.elbowBend<120,'Arm folded back during a reach or a trick')
+  assert(r.armStep<16,'Arm snapped between poses')
+  assert(r.wetError<.025,'Fingertips missed the face of the wave')
   const [trim,low,high]=r.hips
   assert(trim-low>.24&&high-trim>.12)
  }

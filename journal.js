@@ -20,13 +20,16 @@ export function journal(c,api){
   if(id==='intro'){
    tag='Prologue  /  Quiberon'
    title='La clé du large'
-   body='<p>À l’intérieur du colis, une clé rouillée et une photo de ton père devant le phare de Quiberon. Au dos, six noms de plages écrits au feutre. Un seul est souligné.</p><p class="brief">« '+$('name').textContent+', ta cabane est toujours là. Ta première planche aussi. Viens me voir avant la prochaine série. »<br><strong>Tane, ton coach</strong></p><p>Avance vers la cabane orange avec <strong>Z ou ↑</strong>. Appuie sur <strong>E</strong> pour parler à Tane. Fais demi-tour avec <strong>R</strong> pour voir la mer.</p>'+btn('begin','Découvrir la plage')
+   body='<p>À l’intérieur du colis, une clé rouillée et une photo de ton père devant le phare de Quiberon. Au dos, neuf noms de plages écrits au feutre. Un seul est souligné.</p><p class="brief">« '+$('name').textContent+', ta cabane est toujours là. Ta première planche aussi. Viens me voir avant la prochaine série. »<br><strong>Tane, ton coach</strong></p><p>Avance vers la cabane orange avec <strong>Z ou ↑</strong>. Appuie sur <strong>E</strong> pour parler à Tane. Fais demi-tour avec <strong>R</strong> pour voir la mer.</p>'+btn('begin','Découvrir la plage')
   }else if(id==='coach'){
    tag='Tane  /  '+spots[i]
    title=q?q[0]:'Beau travail'
-   body=q?'<strong>Mission '+(d.stages[i]+1)+' sur '+lessons[i].length+'   ·   '+q[3]+' €</strong><p>'+q[5]+'</p><p class="brief">'+q[4]+(c.assigned?'  <strong>'+c.count+'</strong>':'')+'</p>'+
+   const second=i===0&&d.stages[i]===1&&!c.done
+   const question=second?btn('askCoach','Mais pourquoi vous venez pas expliquer dans l’eau ?',false,'askCoach'):''
+   const tip=second?'« Allez, on se met à l’eau ! On rame vers la plage et dès que la vague nous porte, on se lève ! »':q?.[5]
+   body=q?'<strong>Mission '+(d.stages[i]+1)+' sur '+lessons[i].length+'   ·   '+q[3]+' €</strong><p>'+tip+'</p><p class="brief">'+q[4]+(c.assigned?'  <strong>'+c.count+'</strong>':'')+'</p>'+question+
     (c.done?btn('lesson','Encaisser '+q[3]+' €'):c.assigned?btn('close','Continuer la mission'):btn('lesson','Accepter la mission')):
-    '<p>'+(i===spots.length-1?'Les six plages de la photo sont derrière toi. La prochaine vague est pour toi.':'Prochain arrêt, '+spots[i+1]+'. Retrouve ton billet dans le carnet.')+'</p>'+btn('route','Ouvrir le carnet')
+    '<p>'+(i===spots.length-1?'Les neuf plages de la photo sont derrière toi. La prochaine vague est pour toi.':'Prochain arrêt, '+spots[i+1]+'. Retrouve ton billet dans le carnet.')+'</p>'+btn('route','Ouvrir le carnet')
   }else if(id==='rescue'){
    tag='Tane  /  '+spots[i]
    title='Tu as bu la tasse'
@@ -49,7 +52,7 @@ export function journal(c,api){
    })
    body+='</div><div class="row">'+btn('close','Retour à la plage',false,'secondary')+(!shop?btn('route','Voyager'):'')+'</div>'
   }else{
-   tag='Carnet  /  Six horizons'
+   tag='Carnet  /  Neuf horizons'
    title='Les spots'
    body='<p class="brief">'+(q?c.done?'Mission réussie · Retrouve Tane pour recevoir '+q[3]+' €.':c.assigned?q[0]+' · '+c.count+'<br>'+q[5]:'Retrouve Tane chez le coach pour la prochaine mission.':'Toutes les missions du spot sont terminées.')+'</p>'
    spots.forEach((name,j)=>{
@@ -68,8 +71,17 @@ export function journal(c,api){
   api.close();hud()
  }
  book.onclick=e=>{
-  const k=e.target.closest('button')?.dataset.do
+  const button=e.target.closest('button'),k=button?.dataset.do
   if(!k)return
+  if(k==='askCoach'){
+   const reply=document.createElement('p')
+   reply.className='coachReply'
+   reply.setAttribute('role','status')
+   reply.innerHTML='<small>Tane</small>Ah non moi je suis coach !'
+   button.replaceWith(reply)
+   reply.scrollIntoView({block:'nearest'})
+   return
+  }
   if(k==='close'||k==='begin')close()
   if(k==='route')show('route')
   if(k==='lesson'){

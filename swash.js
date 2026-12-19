@@ -66,6 +66,7 @@ export const shoreFragment=shoreUniforms+`
     (.6+.53*sin(.23*x+.32*z)+.27*cos(x*.61-z*.29));
   if(spot==5.)bed-=14.*smoothstep(194.,258.,abs(x));
   else if(spot==2.)bed-=10.*smoothstep(242.,302.,x);
+  else if(spot==8.&&x<0.)bed-=14.*smoothstep(70.,101.,-x);
   else bed-=14.*smoothstep(107.,145.,abs(x));
   return bed;
  }

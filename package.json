@@ -2,7 +2,7 @@
   "name": "tatabeach",
   "version": "1.0.0",
   "license": "GPL-3.0-only",
-  "description": "TATABEACH - Six horizons, aventure et surf libre avec Three.js et WebGL 2",
+  "description": "TATABEACH - Neuf horizons, aventure et surf libre avec Three.js et WebGL 2",
   "scripts": {
     "test": "node build.cjs && node detail-test.cjs && node waves-test.cjs && node trick-test.cjs && node missions.cjs && node rig-test.cjs && node career-test.cjs && node test.cjs && node barrel-test.cjs",
     "build": "node build.cjs"

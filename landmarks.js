@@ -101,10 +101,10 @@ function material(){
  const maps=surfaces(3,4,5,6)
  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0,side:T.DoubleSide})
  m.onBeforeCompile=sh=>{
-  Object.assign(sh.uniforms,maps,{tex:uniforms.tex,pipeline:uniforms.pipeline})
+  Object.assign(sh.uniforms,maps,{tex:uniforms.tex,pipeline:uniforms.pipeline,mundaka:uniforms.mundaka})
   sh.vertexShader='attribute float kind,ao;attribute vec2 face;varying float vKind,vAo;varying vec2 vFace;varying vec3 vW;\n'+
    sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n vKind=kind;vAo=ao;vFace=face;vW=(modelMatrix*vec4(transformed,1.)).xyz;')
-  sh.fragmentShader=`uniform float pipeline;uniform sampler2D lime0,lime1,masonry0,masonry1,slates0,slates1,timber0,tex;
+  sh.fragmentShader=`uniform float pipeline,mundaka;uniform sampler2D lime0,lime1,masonry0,masonry1,slates0,slates1,timber0,tex;
    varying float vKind,vAo;varying vec2 vFace;varying vec3 vW;
    vec2 uvK;float rough,metal,bumpK;vec3 tileN;
    vec3 lin3(vec3 c){return pow(c,vec3(2.2));}
@@ -153,6 +153,25 @@ function material(){
     base=mix(vec3(.86,.88,.84),vec3(.03,.08,.36),clamp(motif,0.,1.))*(1.-.3*joint);rough=.18;
    }else if(k<9.5){
     base=mix(base,vec3(.92,.9,.84),step(.5,fract(uvK.x*1.25)));rough=.8;
+   }else if(k>11.5){
+    // Double spiral painted continuously around the tapered brick shaft.
+    vec2 r=vW.xz-vec2(-30.,-74.);
+    float a=atan(r.x,r.y)/3.14159265;
+    vec2 wall=vec2(23.*a,vW.y*5.4);
+    wall.x+=.5*mod(floor(wall.y),2.);
+    vec2 joint=abs(fract(wall)-.5);
+    float stripe=sin(6.2831853*(a-vW.y/8.9));
+    float bw=smoothstep(-.05,.05,stripe);
+    base=mix(vec3(.009,.013,.018),vec3(.96,.922,.826),bw);
+    base*=.96+.08*hsh(floor(wall))-.14*smoothstep(.42,.5,max(joint.x,joint.y));
+    base*=.77+.39*texture2D(tex,vec2(a,vW.y*.045)).g;
+    rough=.83;
+   }else if(k>10.5){
+    vec2 straw=vec2(vW.x+vW.z,vW.y);
+    float stalk=texture2D(tex,straw*vec2(.39,.066)).a;
+    float layer=fract(straw.y*3.2+.42*stalk);
+    base*=.46+.76*stalk+.28*layer+.28*hsh(floor(straw*vec2(45.,3.2)));
+    rough=1.;
    }else{
     vec2 f=uvK*1.6;vec2 l=fract(f+.5*step(.5,fract(f.y*.5)));
     base*=.78+.3*hsh(floor(f))-.25*(1.-smoothstep(.0,.06,min(min(l.x,1.-l.x),min(l.y,1.-l.y))));rough=.8;
@@ -180,7 +199,8 @@ function material(){
   .replace('#include <roughnessmap_fragment>','float roughnessFactor=rough;')
   .replace('#include <metalnessmap_fragment>','float metalnessFactor=metal;')
   .replace('#include <colorspace_fragment>',`#include <colorspace_fragment>
-   if(pipeline>.5)gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.64,.79,.87),.5*smoothstep(40.,195.,length(vViewPosition)));
+   if(mundaka>.5)gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.68,.791,.84),.6*smoothstep(44.,219.,length(vViewPosition)));
+   else if(pipeline>.5)gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.64,.79,.87),.5*smoothstep(40.,195.,length(vViewPosition)));
    else if(vW.x>80.&&vW.y>7.)gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.64,.69,.74),.68*smoothstep(42.,224.,length(vViewPosition)));
    else gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.59,.53,.58),.8*smoothstep(38.,171.,length(vViewPosition)));`)
  }
@@ -474,7 +494,7 @@ export function nazare(root,height,walls,stones){
  const m=k.mesh(176);root.add(m)
  return {meshes:[m,main,spur].map(g=>g.userData.shadow),solid:insideAny([main,spur]),
   triangles:scrub+[m,main,spur].reduce((n,g)=>n+(g.userData.triangles?.[0]??g.userData.triangles),0),
-  shadows:forest.shadows,wash:washMap([main,spur]),
+  shadows:forest.shadows,wash:washMap(main.userData.shoreline.concat(spur.userData.shoreline)),
   update(camera,frustum){
    m.userData.update(camera)
    main.userData.update(camera,frustum);spur.userData.update(camera,frustum)
