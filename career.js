@@ -41,7 +41,7 @@ export const lessons=[
  ['Huit horizons','touch',1,1200,touch[4],touch[5]]],
  [['La gauche de Mundaka','tube',1,850,'Ressors debout d’un tube sur la gauche.','Dès la première vague, attends le signal pour te retourner avec R. Rame puis lève-toi avec Espace. Vire à gauche avec Q ou ← et relâche quand tu longes la vague. Reste au moins 1 s sous la lèvre et ressors debout.'],
  ['Vers Laida','left',75,1100,'Parcours 75 m vers la gauche au total.','Vire à gauche après le départ et suis le banc de sable vers Laida. Pompe avec Ctrl pour accélérer. Les distances se cumulent sur plusieurs vagues.'],
- ['Neuf horizons','touch',2,1450,'Touche la paroi de deux tubes et ressors debout.','Prends deux gauches. Dans chaque tube, garde T ou le bouton « Toucher » enfoncé au moins 0,4 s. Tiens ta ligne sous la lèvre pendant 1 s et ressors debout.']]
+ ['Le bout du voyage','touch',2,1450,'Touche la paroi de deux tubes et ressors debout.','Prends deux gauches. Dans chaque tube, garde T ou le bouton « Toucher » enfoncé au moins 0,4 s. Tiens ta ligne sous la lèvre pendant 1 s et ressors debout.']]
 ]
 export class Career{
  constructor(storage){

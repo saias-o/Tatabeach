@@ -102,7 +102,7 @@ export function localPerson(shop){
   if(face)head=mesh
  }
  const a=new T.Quaternion(),b=new T.Quaternion()
- return {root,pose(dt,t){
+ return {root,bones,pose(dt,t){
   const time=t+(shop?3:0)
   for(const [bone,values] of tracks){
    const f=time*7.5%(values.length/4),i=Math.floor(f)

@@ -12,18 +12,11 @@ import {makeSurfer} from './rider.js'
 import {reflections,droplets} from './finish.js'
 import {coast} from './coast.js'
 import {spray} from './spray.js'
+import {homeMenu,homeSpot} from './menu.js'
 const $=s=>document.getElementById(s)
 const destinations=$('destination')
 spots.forEach((v,i)=>destinations.add(new Option(v,i)))
-const details=[[3.2,17,17,'6 – 9'],[4,9,23,'7 – 10'],[4.1,19,17,'7 – 10'],['2 – 5,4',12,27,'8 – 11'],['1 – 9',21,18,'9 – 13'],['2 – 6',18,26,'8 – 12'],['1,1 – 2,7',8,25,'7 – 10'],['2 – 5,8',22,20,'8 – 12'],['2 – 4',13,17,'9 – 12']]
-destinations.onchange=()=>{
- const [size,wind,temp,period]=details[+destinations.value]
- document.querySelector('#hero .tag').textContent=+destinations.value===8?'Mundaka · Gauche à tubes':'Neuf horizons'
- const stats=document.querySelectorAll('#info .stat div')
- ;[size.toLocaleString('fr')+' m',wind+' km/h',temp+' °C',period+' s'].forEach((v,i)=>stats[i].lastChild.textContent=v)
- destinations.blur()
-}
-destinations.onchange()
+destinations.onchange=()=>destinations.blur()
 const V=T.Vector3,lerp=T.MathUtils.lerp,clamp=T.MathUtils.clamp
 $('boot').textContent="WebGL 2 requis. Activez l’accélération graphique du navigateur."
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
@@ -403,7 +396,7 @@ function ui(state){
  document.body.classList.toggle('onfoot',walking)
  document.body.classList.toggle('playing',active())
  document.body.classList.toggle('dressing',state==='closet')
- for(const id of ['hero','info','squad'])visible(id,state==='menu'||state==='help')
+ for(const id of ['hero','squad'])visible(id,state==='menu'||state==='help')
  visible('brand',state==='closet'||state==='menu'||state==='help')
  visible('closet',state==='closet');visible('pause',active())
  visible('hud',active()&&helpOn);visible('touch',active())
@@ -425,6 +418,43 @@ function panel(state){
  ui(state);$('title').textContent=state==='pause'?'PAUSE':'EN MER'
  $('copy').innerHTML=guide;$('go').textContent=state==='pause'?'Reprendre':'Surfer'
  $('panel').querySelector('.card').scrollTop=0
+}
+// The wave behind the rider stays for the character choice.
+function waveScene(){
+ if(beach)beach.root.visible=false
+ shore.land.visible=shore.craft.visible=true
+ uniforms.mundaka.value=0
+ uniforms.brittany.value=uniforms.summer.value=uniforms.coastal.value=uniforms.pipeline.value=uniforms.east.value=0;uniforms.relief.value=1
+ sun.set(.189,.176,-1).normalize();key.color.set(0xffba79)
+ water.toggle(false);fx.particles.visible=true
+ chooseRider(chosen)
+}
+// The menu stands on a beach of the game, where Tane walks between the signs.
+let menuSpot=0
+function menuBeach(spot){
+ menuSpot=spot
+ visit(spot)
+ s=newSession(spot);s.h=0
+ water.toggle(true);fx.particles.visible=false
+ for(const r of riders)r.board.visible=false
+ for(const p of prone)p.person.visible=false
+ home.setSpot(spot)
+}
+function menuFrame(dt){
+ camera.fov=40;camera.updateProjectionMatrix()
+ s.t+=dt
+ s.advanceWaves(dt)
+ const p=home.frame(dt)
+ if(p){s.x=p.x;s.z=p.z;rider.value.copy(p);key.target.position.copy(p).y+=1;key.position.copy(key.target.position).addScaledVector(sun,5)}
+ clock.value=s.t;uniforms.chase.value=1;wind.value=0
+ water.update(s,fx.px.value)
+ shore.craft.position.set(-33,s.water(-33,-26)+.16,-26)
+ shore.craft.rotation.z=Math.sin(s.t*1.72)*.11
+ beach.updateStones(camera)
+ drops(dt,fx.px.value,false,false)
+ if(audio.on)audio.update(s,Math.PI)
+ if(reflectionIndex++%3===0)mirror()
+ renderer.render(scene,camera)
 }
 function menu(){
  if(beach)beach.root.visible=false
@@ -448,6 +478,7 @@ function menu(){
  chooseRider(chosen);water.toggle(false);fx.particles.visible=true
  $('depth').style.opacity=0
  if(audio.on)audio.pause(false)
+ menuBeach(homeSpot)
 }
 function center(){
  look.yaw=look.pitch=0;look.idle=9;orbit=0;basePitch=pitch=.29;distance=4.8;behind=0
@@ -491,7 +522,7 @@ function pause(){
  if(active()){panel('pause');audio.pause(true)}
  else if(mode==='pause'){ui('ride');audio.pause(false)}
 }
-$('squad').onclick=()=>{saved=chosen;changeView(0);ui('closet')}
+$('squad').onclick=()=>{saved=chosen;changeView(0);waveScene();ui('closet')}
 $('next').onclick=$('prev').onclick=()=>chooseRider(1-chosen)
 $('choose').onclick=()=>{try{localStorage.setItem('Tatabeach.rider',String(chosen))}catch{}menu()}
 $('cancel').onclick=()=>{chooseRider(saved);menu()}
@@ -527,7 +558,6 @@ window.addEventListener('keydown',e=>{
   return
  }
  if(k==='Escape'||k==='KeyP'){if(!e.repeat&&performance.now()-lockPausedAt>400){if(mode==='help')menu();else pause()}return}
- if(k==='Enter'&&mode==='menu'&&document.activeElement?.tagName!=='BUTTON'){$('career').click();return}
  if(!active())return
  if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','ControlLeft','ControlRight'].includes(k)||
     (!walking&&e.ctrlKey&&['KeyQ','KeyA','KeyZ','KeyW','KeyD','KeyS','KeyX','KeyE','KeyT','KeyB'].includes(k)))e.preventDefault()
@@ -851,11 +881,14 @@ function sessionFrame(dt){
  if(resolution>.73||reflectionIndex++%2===0)mirror()
  renderer.render(scene,camera)
 }
+const home=homeMenu({scene,camera,floor:(x,z)=>floorHeight(x,z,menuSpot),onSpot:i=>menuBeach(i)})
+menuBeach(homeSpot)
 let prev=0,frames=0,elapsed=0
 function frame(now){
  const dt=Math.min(.14,(now-prev)*.001);prev=now
  if(mode!=='pause'&&mode!=='story'){
   if(active()){if(walking)landFrame(dt);else sessionFrame(dt)}
+  else if(mode!=='closet')menuFrame(dt)
   else{
    shore.land.scale.x=1;clock.value+=dt;travel.value+=dt*2.7
    showFrame(dt)

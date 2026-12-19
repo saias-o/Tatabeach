@@ -1,4 +1,4 @@
-# TATABEACH · Neuf horizons
+# TATABEACH
 
 [Télécharger le jeu hors ligne](https://raw.githubusercontent.com/saias-o/Tatabeach/main/Tatabeach.html) · [Voir le ressac à Pipeline](Apercus/Rivage-Pipeline.mp4) · [Licence GPL v3](LICENSE)
 
@@ -36,7 +36,7 @@ Choisir **Aventure** pour lire le prologue. **Continuer** reprend sur la plage d
 
 Le départ se fait avec 50 € et la Corail. Chaque vague surfée pendant au moins deux secondes rapporte 40 € en plus des primes des 30 missions.
 
-En **Surf libre**, choisir un spot dans la liste en haut à gauche du menu pour y surfer sans billet. Rejoindre le sable à la rame ou à la nage pour passer automatiquement à pied, ou utiliser **B** ou le bouton **Plage** pour sortir immédiatement. Sur la plage, marcher avec **ZQSD** ou les flèches. Pour repartir, avancer dans l’eau ou appuyer sur **E** au bord pour rejoindre le pic. La progression du carnet reste réservée à l’aventure.
+Dans le menu, Tane, le coach, sert de curseur : il marche jusqu’au panneau survolé ou choisi avec **← / →**, et **Entrée** valide. En **Surf libre**, choisir l’une des neuf planches plantées dans le sable : la plage du spot s’affiche derrière Tane. On y surfe sans billet. Rejoindre le sable à la rame ou à la nage pour passer automatiquement à pied, ou utiliser **B** ou le bouton **Plage** pour sortir immédiatement. Sur la plage, marcher avec **ZQSD** ou les flèches. Pour repartir, avancer dans l’eau ou appuyer sur **E** au bord pour rejoindre le pic. La progression du carnet reste réservée à l’aventure.
 
 | Planche | Prix | Vitesse | Rame | Virage | Accroche |
 | --- | ---: | ---: | ---: | ---: | ---: |

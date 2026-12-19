@@ -52,7 +52,7 @@ export function journal(c,api){
    })
    body+='</div><div class="row">'+btn('close','Retour à la plage',false,'secondary')+(!shop?btn('route','Voyager'):'')+'</div>'
   }else{
-   tag='Carnet  /  Neuf horizons'
+   tag='Carnet  /  Tatabeach'
    title='Les spots'
    body='<p class="brief">'+(q?c.done?'Mission réussie · Retrouve Tane pour recevoir '+q[3]+' €.':c.assigned?q[0]+' · '+c.count+'<br>'+q[5]:'Retrouve Tane chez le coach pour la prochaine mission.':'Toutes les missions du spot sont terminées.')+'</p>'
    spots.forEach((name,j)=>{
