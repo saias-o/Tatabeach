@@ -4,13 +4,29 @@ import {shape,skin,skinStart,skinScale,buildBarrel} from './barrel.js'
 import * as T from 'three'
 import {uniforms} from './ocean.js'
 import {fogShader} from './atmosphere.js'
-import {outside,soupEarly} from './session.js'
+import {outside,soupEarly,lineup,channels,channelStart,channelSlope} from './session.js'
 const O=outside.toFixed(2)
+const cuts=`
+uniform vec4 paths[2];
+uniform vec2 reaches,bends;
+uniform float crestFoam;
+float axisX(vec4 path,float z){
+ return mix(path.x,path.y,smoothstep(${channelStart.toFixed(1)},path.y<0.?bends.x:bends.y,z));
+}
+float bankEdge(vec4 path,float x,float z){
+ return abs(x-axisX(path,z))-path.z;
+}
+float channelAt(float x,float z){
+ float edge=min(bankEdge(paths[0],x,z),bankEdge(paths[1],x,z));
+ return 1.-smoothstep(0.,${channelSlope.toFixed(1)},edge);
+}
+`
 
 // Match the section and water functions in session.js. Only the near field is
 // tessellated densely. World-space sampling keeps the texture fixed to the sea.
 const functions=`
 uniform vec4 sets[9];
+${cuts}
 ${shape}
 uniform vec2 origin;
 uniform float time;
@@ -20,12 +36,15 @@ vec3 profile(vec4 w,float x){
  float soup=step(50.,w.z),lead=14.+${O}+${soupEarly.toFixed(1)}*soup;
  float z=w.x+.0024*u*u+.48*sin(.14*u+w.z);
  float shoal=1.-smoothstep(10.+${O}+14.*soup,45.+${O}+14.*soup,z);
- float energy=(1.-smoothstep(52.,135.,abs(u)))*smoothstep(-44.,-22.,z);
+ float channel=channelAt(x,z);
+ float energy=(1.-.24*smoothstep(9.,65.,abs(u)))*(1.-smoothstep(76.,151.,abs(u)))*smoothstep(-44.,-22.,z);
+ energy*=1.-smoothstep(${(lineup+72).toFixed(1)},${(lineup+119).toFixed(1)},z);
  if(mundaka>.5)energy*=1.-smoothstep(13.,36.,x);
  float spent=soup*(1.-smoothstep(-29.,-8.+${O},z));
  float h=w.w*energy*(.44+.56*shoal)*(1.-.06*(1.-cos(.21*u+w.z))*smoothstep(0.,18.,abs(u)))*(1.-.42*spent);
+ h=mix(h,min(.34,h*.09),channel);
  float peel=mundaka>.5?6.-.52*u:.45*abs(u);
- float foam=shoal*energy*smoothstep(0.,1.3,h)*(.33+.67*smoothstep(-8.,4.,lead-z-mix(peel,.16*abs(u),soup)));
+ float foam=(1.-channel)*shoal*energy*smoothstep(0.,1.3,h)*smoothstep(-10.,4.,lead-z-mix(peel,.16*abs(u),soup));
  return vec3(z,h,foam);
 }
 vec2 surface(vec2 p){
@@ -51,7 +70,7 @@ vec2 surface(vec2 p){
   float carpet=(1.-smoothstep(-.4,.4,d))*exp(min(d,0.)*.085);
   f=max(f,(1.-.9*face)*s.z*(lip+.28*exp(-abs(d)*.26)+mix(.57,1.42,soup)*roller+mix(.34,.91,soup)*carpet)+impact);
  }
- return vec2(y,f);
+ return vec2(y,f*crestFoam);
 }
 `
 // A foam puff: a lit ball with a frayed outline and darker pores.
@@ -118,6 +137,10 @@ export function createBreak(scene,hero){
  uniforms.rockFoam={value:uniforms.tex.value};uniforms.hasRocks={value:0}
  uniforms.widths={value:new Float32Array(9)}
  uniforms.hollow={value:new Float32Array(9)}
+ uniforms.paths={value:[new T.Vector4(),new T.Vector4()]}
+ uniforms.reaches={value:new T.Vector2()}
+ uniforms.bends={value:new T.Vector2()}
+ uniforms.crestFoam={value:1}
  const tube=buildBarrel(scene,functions)
  const updateSwash=createSwash(uniforms)
  // Fixed rows keep the final breaker resolved even from the offshore camera.
@@ -130,7 +153,7 @@ export function createBreak(scene,hero){
   pos.setXYZ(j*(N+1)+i,offset(i/N*2-1),j<rows?1:0,z)
  }
  const frag=hero.material.fragmentShader
- .replace('uniform sampler2D mirrorMap;', 'uniform sampler2D mirrorMap,rockFoam; uniform float hasRocks; uniform vec3 flow; uniform float chop,barrelCover; varying vec2 skinFace;'+skin+shoreFragment)
+ .replace('uniform sampler2D mirrorMap;', 'uniform sampler2D mirrorMap,rockFoam; uniform float hasRocks; uniform vec3 flow; uniform float chop,barrelCover; varying vec2 skinFace;'+cuts+skin+shoreFragment)
  // Under a barrel the face takes the lip's water, so face and lip read as one curl.
  .replace('  // Sun glints',`  if(skinFace.y>.002){
    vec4 sa,sb,se;float sst,svn,sl,sg;vec3 sn;
@@ -171,6 +194,22 @@ export function createBreak(scene,hero){
  .replace('col=mix(seaMist(col,world)', `
   // Ease surface glitter and foam out as the wall rises into the lip.
   if(mundaka>.5)col=mix(col,faceTint,smoothstep(-.095,.0,skinFace.x)*smoothstep(.25,1.,skinFace.y));
+  // Deep, unbroken water. Streaks travel along the bend of the current
+  // and die out at the same offshore distance as the paddle force.
+  float band=channelAt(p.x,p.y)*smoothstep(-44.,-36.,p.y);
+  if(band>.001){
+   bool first=abs(p.x-axisX(paths[0],p.y))<abs(p.x-axisX(paths[1],p.y));
+   vec4 pathData=first?paths[0]:paths[1];
+   float endZ=first?reaches.x:reaches.y;
+   band*=1.-smoothstep(endZ-21.,endZ,p.y);
+   float across=p.x-axisX(pathData,p.y);
+   vec2 drift=vec2(across*.18,(p.y-time*pathData.w)*.017);
+   vec4 threads=texture2D(tex,drift+.028*b.ga+.022*texture2D(tex,drift*.38).ag);
+   vec3 trench=mix(vec3(.006,.145,.246),vec3(.017,.43,.52),threads.g);
+   col=mix(col,trench,.68*band*(1.-.6*wake));
+   float trails=smoothstep(.57,.84,threads.a+.22*(threads.g-.5));
+   col+=vec3(.33,.64,.65)*trails*band*(.17+.067*pathData.w);
+  }
   float coverage=1.;
   if(world.z< -27.&&world.z> -90.)washColor(world,N,fres,col,coverage);
   if(coverage<.01)discard;
@@ -219,7 +258,7 @@ export function createBreak(scene,hero){
  const mist=new T.Points(g,new T.ShaderMaterial({
   uniforms,depthWrite:false,transparent:true,
   vertexShader:functions+`
-   uniform float pixelH,turn,burst;
+   uniform float pixelH,turn,burst,barrelCover;
    uniform vec3 flow;
    uniform vec4 finger;
    uniform vec3 player,sun;
@@ -253,6 +292,7 @@ export function createBreak(scene,hero){
       opacity=canopy*(1.-a)*.74;
      }
      if(canopy<.5&&w.z<50.){opacity*=.63;size*=.76;}
+     opacity*=crestFoam;size*=sqrt(crestFoam);
      opacity*=smoothstep(.42,2.35,distance(origin,p.xz));
     }else{
      float side=sign(k.y-.5),h=fract(k.y*2.);
@@ -266,6 +306,9 @@ export function createBreak(scene,hero){
      opacity=(1.-a)*(.46+.39*h)*min(1.,force*1.8);
      size=(.018+.12*k.z*k.z)*(1.+a);
      if(gl_VertexID>=${waveCount+5800}){size*=.25;opacity*=1.33;p.y+=a*.76*force;}
+     // Keep the outside rail and the grabbing hand visible inside the tube.
+     opacity*=1.-.77*barrelCover;size*=1.-.47*barrelCover;
+     opacity*=mix(crestFoam,1.,.52);
     }
     if(gl_VertexID>=${boardEnd}){
      p=finger.xyz+vec3(-flow.x*a*(.29+k.z*.66),a*(.36+.5*k.y)-.68*a*a,(r-.5)*.084-.09*a);
@@ -377,7 +420,8 @@ export function createBreak(scene,hero){
      }
     }
     float magnitude=mix(.43,1.12,smoothstep(.8,6.,s.y));
-    size*=magnitude;
+    float sprayScale=kind<.76?mix(.38,1.,crestFoam):crestFoam;
+    size*=magnitude*sqrt(sprayScale);opacity*=sprayScale;
     if(kind<.76)p.y*=magnitude;
     else p.y=s.y+(p.y-s.y)*magnitude;
     // From inside the barrel the curtain hides the boil and the spray above it.
@@ -443,7 +487,7 @@ export function createBreak(scene,hero){
      opacity=s.z*(1.-a)*.6;
     }
     size*=mix(.65,1.,soup)*mix(.54,1.,smoothstep(.8,3.4,hh));
-    opacity*=mix(.42,1.,soup);
+    opacity*=mix(.42,1.,soup)*crestFoam;size*=sqrt(crestFoam);
     p.z=s.x+(p.z-s.x)*widths[k];
     opacity*=smoothstep(.72,2.24,distance(origin,p.xz));
     vec4 eye=viewMatrix*vec4(p,1.);
@@ -477,7 +521,7 @@ export function createBreak(scene,hero){
     float z=s.x-.12-v*extent*widths[gl_InstanceID];
     float y=s.y-.11+b*(.41*sin(v*3.4)-v*v*v*(.75+n*.87)+.33*n);
     vec3 p=vec3(x,y,z);
-    uvLip=vec2(x*.11,v-.31*time);opacity=b*(1.-smoothstep(.31,1.,v));
+    uvLip=vec2(x*.11,v-.31*time);opacity=b*(1.-smoothstep(.31,1.,v))*sqrt(crestFoam);
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
    }`,
   fragmentShader:`
@@ -500,6 +544,12 @@ export function createBreak(scene,hero){
  toggle(false)
  return {toggle,update(s,px){
   updateSwash(s)
+  channels[s.spot].forEach(({beach,outlet,radius,speed,reach,bend},i)=>{
+   uniforms.paths.value[i].set(beach,outlet,radius,speed)
+   uniforms.bends.value.setComponent(i,bend)
+   uniforms.reaches.value.setComponent(i,lineup+reach)
+  })
+  uniforms.crestFoam.value=s.spot===3||s.spot===5?.26:1
   sets.forEach((v,i)=>{const w=s.waves[i];if(w)v.set(w.z,w.center,w.phase+(w.soup?32*Math.PI:0),w.size);else v.set(0,0,0,0)})
   uniforms.finger.value.w=0;uniforms.barrelCover.value=s.cover
   let live=0

@@ -47,16 +47,18 @@ Dans le menu, Tane, le coach, sert de curseur : il marche jusqu’au panneau sur
 
 ## Première session
 
-La planche pointe vers le large. Pour passer la barre, ramer et plonger juste avant que la mousse arrive. Attendre une série, surveiller la partie la plus creuse et se retourner un peu avant son arrivée. Ramer vers la plage pour sentir la planche accélérer puis se lever. Prendre de l’angle pour rester sur la face. Remonter vers la crête et pivoter à la lèvre, ou passer derrière pour attendre une autre vague.
+La planche pointe vers le large. Depuis la plage, ouvre la carte avec **G** ou approche du panneau et appuie sur **E**. Choisis un chenal pour passer la barre, puis rejoins le pic. Attends une série, repère la partie la plus creuse et retourne-toi avant son arrivée. Rame vers la plage et lève-toi quand la planche accélère. Prends de l’angle pour rester sur la face.
 
 | Commande | Fonction |
 | --- | --- |
 | Z / W / ↑ | Ramer, nager, charger l’avant en glisse |
-| Maj + Z | Sprinter à la rame tant que la jauge le permet |
+| Maj + Z | Sprinter à la rame ou à la nage tant que la jauge le permet |
+| G | Consulter la carte du spot depuis la plage ou en mer |
 | Q / A / ← et D / → | Tourner |
 | S / ↓ | Freiner |
 | R | Faire demi-tour et quitter la vague si nécessaire |
 | Espace | Canard, départ debout, saut à la lèvre ou au sommet d’un floater avec assez de vitesse, remontée à la surface (à marteler) |
+| Espace puis deux autres appuis rapides sur Espace | Canard profond pour franchir les déferlantes de plus de 4 m |
 | E à la lèvre | Off the lip, même en maintenant Z |
 | Maj + E ou S + E | Fin-free snap ou snap à grande vitesse |
 | Ctrl | Pomper toutes les deux secondes en maintenant la touche. Rappuyer avant la fin du geste ajoute 25 % de poussée à la remontée, jusqu’à ×2. |
@@ -64,7 +66,9 @@ La planche pointe vers le large. Pour passer la barre, ramer et plonger juste av
 | Espace en longeant la face | Floater sur la crête |
 | Maj + Espace | 360 glissé sur la face |
 | En l’air : Q / D, S, Z, Maj | Rotation, backflip, frontflip, grab |
-| Maj + direction | Faire déraper la planche |
+| Maj + direction hors du tube | Faire déraper la planche |
+| Maj dans un tube | Saisir le rail pour garder la ligne à basse vitesse |
+| 1 / 2 / 3 | Sortir du tube avec un bras d’honneur, les bras en l’air ou un salto sur la planche |
 | T maintenu ou bouton Toucher la vague | Effleurer la paroi dans un tube |
 | F | Nager ou reprendre la planche |
 | B | Revenir à pied sur la plage du spot |
@@ -73,9 +77,19 @@ La planche pointe vers le large. Pour passer la barre, ramer et plonger juste av
 | V / C | Regarder derrière / recentrer tout de suite |
 | H / Échap | Masquer les aides / mettre en pause et libérer la souris |
 
+### Pic, chenaux et courants
+
+Sur les neuf cartes, le large est en haut. Le pic se situe à environ **90 m de la plage**. Les lignes blanches indiquent où les vagues cassent. Les deux bandes sombres suivent les chenaux. Dans l’eau, cherche la coupure dans l’écume et suis les filets d’eau qui partent vers le large. Le chenal extérieur de Mundaka demande un virage pour suivre son coude.
+
+La flèche blanche « Longue section » part du pic et suit le côté qui offre le plus de glisse. Au départ, en regardant la plage, prends la gauche avec **Q** à Lacanau, Teahupo’o, Nazaré, Cocoa Beach et Mundaka. Prends la droite avec **D** à Quiberon, La Torche, Pipeline et Cape Hatteras. Le côté court rejoint plus vite un chenal. Tu peux revenir vers le pic avec un cutback avant que la vague ne s’aplatisse.
+
+Les chiffres donnent la vitesse du courant vers le large dans l’axe de chaque chenal. La rame normale suffit à remonter les courants de Cocoa Beach. À Nazaré, le courant le plus fort atteint **4,2 m/s** et peut t’emporter à plus de 140 m derrière le pic. Sur la planche, la flèche à côté de la vitesse indique la direction du courant. Au niveau du pic, suis la flèche « Sortir du courant » et rame en travers, puis tourne vers le pic. Ces cartes et ces vitesses sont propres au jeu.
+
+Si tu traverses la zone où les vagues cassent, surveille la hauteur annoncée au pic. À **4 m ou moins**, lance le canard avec **Espace** quelques mètres avant la crête. **Au-dessus de 4 m**, lance le même canard puis appuie encore deux fois rapidement pendant la première seconde de la plongée. Les trois pressions doivent être distinctes. Si la crête t’atteint avant que tu sois assez profond, elle te repousse vers la plage.
+
 ### Rame, take-off et figures
 
-Maintenir **Maj** avec **Z** fait sprinter à la rame. L’effort vide une jauge qui se recharge quand on relâche. Environ une vague sur trois, hors série d’ouverture, est une vague molle : elle ne prend la planche que si l’on arrive lancé, après une longue rame ou un sprint.
+Maintenir **Maj** avec **Z** fait sprinter à la rame ou à la nage. L’effort vide une jauge qui se recharge quand on relâche. Les vagues molles prennent la planche quand on arrive lancé, après une longue rame ou un sprint.
 
 Si tu te lèves un peu trop lentement et que « Départ lent » apparaît, appuie tout de suite sur **Ctrl** pour rattraper la vague. Si tu es trop loin de la crête ou qu’il te manque beaucoup de vitesse, la planche coule. Passé une seconde et demie après le départ, le nez pique. Sous l’eau, martèle **Espace** pour remonter avant de manquer d’air. En aventure, la noyade ramène sur la plage auprès de Tane, et le sauvetage coûte 10 €.
 
@@ -133,11 +147,15 @@ Sur les neuf plages, les vagues terminent leur course en petits rouleaux. L’ea
 
 ### Les vagues de mousse
 
-Environ une vague sur cinq est une vague de mousse, une sur vingt à Quiberon et environ une sur dix à Pipeline. Elle casse bien plus au large, se ferme vite sur toute sa largeur et arrive jusqu’au bord sous forme d’un rouleau d’écume. On peut la surfer, mais on va moins vite et sa poussée s’épuise au bout de quelques secondes, même si on reste dessus. La série d’ouverture n’en contient jamais.
+À Teahupo’o et à Pipeline, il n’y a plus de vagues de mousse et les crêtes portent peu d’écume. Sur les sept autres spots, les vagues de mousse cassent plus au large et se ferment vite sur les bancs, en laissant les chenaux ouverts. On peut les surfer, mais on va moins vite et la poussée s’épuise au bout de quelques secondes. La série d’ouverture n’en contient jamais.
 
 ### Les tubes
 
 Tu peux pomper sous la lèvre avec **Ctrl**, y compris en gardant la main sur la paroi. Les pressions successives cumulent la poussée comme sur la face. Le surfeur reste plus bas à la remontée pour passer sous la crête.
+
+La jauge mesure ta vitesse le long de la vague. Le trait blanc marque la vitesse à tenir selon la hauteur de la paroi et l’accroche de la planche. Avec assez de vitesse, tu peux passer les mains libres ou effleurer la paroi avec **T**. Si la jauge vire à l’orange, relâche le frein, pompe ou maintiens **Maj** pour saisir le rail. Le grab abaisse le seuil et stabilise ta ligne. Reprends de la vitesse avant de relâcher. Si tu restes trop lent, tu glisses sur la face ou tu tombes sous la lèvre. Dans les deux cas, le tube et sa figure de sortie sont annulés.
+
+Après une seconde sous la lèvre, choisis une figure avec **1** (bras d’honneur), **2** (bras en l’air) ou **3** (salto avec réception sur la planche). Elle démarre à la sortie si tu restes debout. Tu peux aussi choisir dans les 3,4 secondes qui suivent une sortie réussie, tant que tu es en glisse. Les trois boutons à l’écran fonctionnent au toucher.
 
 À Lacanau, La Torche, Tahiti, Nazaré, Pipeline et Cape Hatteras, la deuxième vague de la série d’ouverture forme un tube. Passe la première vague en canard et attends au pic. À Mundaka, tu peux partir dès la première vague. Appuie sur **R** quand le message de demi-tour apparaît. Rame vers la plage, lève-toi avec **Espace**, tourne avec **Q** ou **D** environ une seconde puis relâche pour suivre la face. À Mundaka, choisis **Q** pour prendre la gauche. Dès que tu passes sous la lèvre, la caméra se place automatiquement derrière toi dans le tube et regarde vers la sortie. Garder **V** enfoncé ou faire glisser la souris la libère.
 
@@ -161,6 +179,7 @@ node physics.cjs
 - `node trick-test.cjs` vérifie les relances, les figures dans les deux sens, les transitions, les réceptions, les chutes et les points. `node rig-test.cjs` contrôle les articulations des deux surfeurs, les appuis et la prise de planche.
 - `rail-spray.js` anime les projections d’eau des virages, des décollages et des réceptions.
 - `node waves-test.cjs` vérifie les 81 hauteurs par famille à Nazaré et simule des départs et des sorties de tube à cinq hauteurs. Il contrôle aussi les séries à Quiberon, Tahiti et Pipeline.
+- `spot-map.js` dessine le panneau et la carte à partir des chenaux de `session.js`. `node channels-test.cjs` vérifie les 18 passages, la dérive, la rame à contre-courant, la sortie latérale, les canards, le grab et les trois sorties dans les deux sens.
 - `pipeline.js` crée les reliefs, les arbres, les maisons, le parc et le poste de secours de la North Shore. Après compilation, `node pipeline-test.cjs` teste le passage sous la lèvre et produit huit captures hors ligne.
 - `swash.js` transmet le profil du ressac de `session.js` aux shaders du sable et de l’eau. `node waves-test.cjs` contrôle la montée et le retrait sur les neuf plages. Après compilation, `node shore-test.cjs` capture neuf vues de contrôle dans Chrome. L’option `--movie` produit un aperçu vidéo muet de 7,5 s à Pipeline avec FFmpeg.
 - `island.js` crée les plages, les bâtiments, les décors régionaux et les collisions.
@@ -181,7 +200,7 @@ node physics.cjs
 - `node rig-test.cjs` vérifie les poids, les transformations du squelette et la hauteur des chevilles en appui sur la planche dans 90 poses par modèle.
 - `menu.html` contient l’interface. `build.cjs` produit le fichier final.
 
-Les tests du navigateur ont besoin de Chrome. Ils écrivent des captures JPEG dans le dossier courant. Le test physique simule 40 séries différentes. Le test missions.cjs vérifie les 18 objectifs avec la simulation et les achats. Le parcours de career-test.cjs valide l’interface hors ligne avec un profil Chrome isolé et crédite ce profil en cours de test pour vérifier l’achat du billet. Tests effectués sous Windows.
+Les tests du navigateur ont besoin de Chrome. Ils écrivent des captures JPEG dans le dossier courant. Le test physique simule 40 séries différentes. Le test missions.cjs vérifie les 30 objectifs avec la simulation et les achats. Le parcours de career-test.cjs valide l’interface hors ligne avec un profil Chrome isolé et crédite ce profil en cours de test pour vérifier l’achat du billet. Tests effectués sous Windows.
 
 ## Bibliothèques et polices
 

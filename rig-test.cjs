@@ -74,12 +74,34 @@ const esbuild=require('esbuild'),{chromium}=require('playwright-core')
      if(grab===1)gripError=Math.max(gripError,pos(17).distanceTo(v.set(-side*.274*width,.115,.091)))
     }
    }
-   return {bones:bones.length,vertices:w.count,triangles:g.index.count/3,err,maxDrift,gripError,frames,hips,wristBend,elbowBend,wetError,armStep}
+   // Measure the rail hold in the tube separately from the banked air.
+   let tubeError=0
+   for(const side of [-1,1])for(const width of [.94,1,1.1]){
+    a.surf(1,0,0,0,{grab:1,grabSide:side,width,tubeGrab:true,bank:.78*side,cover:1})
+    a.root.updateMatrixWorld(true)
+    tubeError=Math.max(tubeError,pos(17).distanceTo(v.set(-side*.274*width,.115,.091)))
+   }
+   for(const kind of ['salute','cheer','flip'])for(let j=0;j<=100;j++){
+    const duration=kind==='flip'?1.78:1.55
+    a.surf(1+j*.02,0,0,0,{celebration:{kind,duration,elapsed:j*duration/100}})
+    a.root.updateMatrixWorld(true)
+    if(bones.some(b=>!b.matrixWorld.elements.every(Number.isFinite)))throw Error('Nonfinite gesture')
+    if(kind!=='flip'||j<=20||j>=76)for(const k of [4,8]){
+     maxDrift=Math.max(maxDrift,pos(k).distanceTo(v.set(.016,.129,k===4?.389:-.29)))
+    }
+    if(j===48){
+     if(kind==='flip')assertPose(pos(1).y>1.8&&pos(22).y<pos(1).y&&pos(4).y>pos(1).y)
+     if(kind==='cheer')assertPose(Math.min(pos(17).y,pos(20).y)>pos(22).y)
+     if(kind==='salute')assertPose(pos(20).y>pos(19).y+.18&&pos(17).distanceTo(pos(19))<.32)
+    }
+    function assertPose(ok){if(!ok)throw Error('Invalid pose '+kind+' '+alt)}
+   }
+   return {bones:bones.length,vertices:w.count,triangles:g.index.count/3,err,maxDrift,gripError,tubeError,frames,hips,wristBend,elbowBend,wetError,armStep}
   })
  })
  console.log(results)
  for(const r of results){
-  assert.equal(r.bones,55);assert(r.err<.001);assert(r.maxDrift<.006);assert(r.gripError<.025)
+  assert.equal(r.bones,55);assert(r.err<.001);assert(r.maxDrift<.006);assert(r.gripError<.025);assert(r.tubeError<.025)
   assert(r.wristBend<18&&r.elbowBend<120,'Arm folded back during a reach or a trick')
   assert(r.armStep<16,'Arm snapped between poses')
   assert(r.wetError<.025,'Fingertips missed the face of the wave')

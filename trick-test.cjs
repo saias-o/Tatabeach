@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict')
 const code=require('node:fs').readFileSync('session.js','utf8').replaceAll('export ','')
-const {Session,section,waveWidth}=require('node:vm').runInNewContext(code+'\n;({Session,section,waveWidth})')
+const {Session,section,waveWidth,waveSpeed,lineup}=require('node:vm').runInNewContext(code+'\n;({Session,section,waveWidth,waveSpeed,lineup})')
+const faceZ=lineup+7
 function run(s,frames,controls={},done=()=>false){
  const input={steer:0,drive:0,brake:0,slide:0,...controls}
  for(let i=0;i<frames&&!done();i++){
@@ -11,8 +12,8 @@ function run(s,frames,controls={},done=()=>false){
 function face(dir,height){
  const s=new Session(71,undefined,4)
  s.wave=s.waves[0]
- Object.assign(s.wave,{size:height,width:waveWidth(height),z:21,phase:0})
- Object.assign(s,{h:dir*Math.PI/2,state:'surf',start:-2,surge:7,vx:dir*7,vz:-3.65,z:21-4.8*s.wave.width})
+ Object.assign(s.wave,{size:height,width:waveWidth(height),z:faceZ,phase:0})
+ Object.assign(s,{h:dir*Math.PI/2,state:'surf',start:-2,surge:7,vx:dir*7,vz:-waveSpeed,z:faceZ-4.8*s.wave.width})
  return s
 }
 for(const dir of [-1,1])for(const height of [1,3.5,6,9]){
@@ -61,7 +62,7 @@ for(const dir of [-1,1])for(const height of [3.5,6,9]){
 }
 for(const dir of [-1,1])for(const kind of ['spin','front','back','crash','plain']){
  const s=face(dir,5)
- s.z=19;s.h=dir*2.35;s.input={drive:1}
+ s.z=faceZ-2;s.h=dir*2.35;s.input={drive:1}
  s.trickDone('Floater',400)
  s.combo.until=.17
  s.act('Space')
@@ -81,13 +82,13 @@ for(const dir of [-1,1])for(const kind of ['spin','front','back','crash','plain'
 }
 for(const dir of [-1,1]){
  const s=face(dir,5)
- s.z=19;s.h=dir*2.35;s.surge=9;s.input={drive:1}
+ s.z=faceZ-2;s.h=dir*2.35;s.surge=9;s.input={drive:1}
  s.act('KeyE')
  assert(s.kick&&!s.aerial&&!s.action)
  run(s,46,{drive:1})
  assert.equal(s.trick.name,'Off the lip')
  const jump=face(dir,5)
- jump.z=19;jump.h=dir*2.35;jump.act('Space')
+ jump.z=faceZ-2;jump.h=dir*2.35;jump.act('Space')
  assert(jump.aerial&&!jump.kick)
 }
 {
@@ -169,7 +170,7 @@ for(const [speed,pump] of [[.9,true],[.9,false],[.7,true]]){
  }
 }
 const s=face(1,4)
-s.z=19;s.h=2.3;s.input={slide:1};s.act('KeyE')
+s.z=faceZ-2;s.h=2.3;s.input={slide:1};s.act('KeyE')
 assert(s.kick&&!s.trick)
 run(s,47);assert.equal(s.trick.name,'Fin-free snap')
 s.waterEntry(false);s.lock=0;s.act('KeyF');s.h=0

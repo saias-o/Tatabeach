@@ -2,14 +2,15 @@
 const movie=process.argv.includes('--movie')
 const fs=require('node:fs'),{chromium}=require('playwright-core')
 const input=fs.readFileSync('game.js','utf8')+`
-window.inspectWash=(spot,seconds,x,y,z,tx,ty,tz,fov)=>{
+import {waveSpeed} from './session.js'
+window.inspectWash=(spot,fromLandfall,x,y,z,tx,ty,tz,fov)=>{
  if(!s||s.spot!==spot){
   if(mode!=='menu')menu()
   destinations.value=spot;start()
  }
  s=new Session(71,undefined,spot)
- s.t=seconds
- for(const wave of s.waves)wave.z-=s.t*3.65
+ s.t=fromLandfall===null?0:(s.waves[0].z+44)/waveSpeed+fromLandfall
+ s.advanceWaves(s.t)
  s.x=x;s.z=z
  clock.value=s.t;water.update(s,fx.px.value)
  shore.craft.position.set(-33,s.water(-33,-26)+.16,-26)
@@ -39,7 +40,7 @@ const html=fs.readFileSync('Tatabeach.html','utf8').replace(/<script>[\s\S]*?<\/
   try{
    for(let i=-1;i<150;i++){
     const url=await page.evaluate(i=>{
-     inspectWash(5,17.35+i/20,-8,2.1,-49,3,.32,-42,54)
+     inspectWash(5,-2.24+i/20,-8,2.1,-49,3,.32,-42,54)
      return document.querySelector('canvas').toDataURL('image/jpeg',.95)
     },i)
     if(i===-1){await page.waitForTimeout(430);continue}
@@ -52,15 +53,15 @@ const html=fs.readFileSync('Tatabeach.html','utf8').replace(/<script>[\s\S]*?<\/
   return
  }
  for(const [name,...args] of [
-  ['Pipeline',5,20.44,-8,2.1,-49,3,.32,-42,54],
-  ['Torche',2,18.3,-4,4,-51,12,.2,-40,49],
-  ['Quiberon',0,0,-1,1.97,-47,9,.21,-41,53],
-  ['Tahiti',3,20.3,1,6,-36,3,.1,-45,47],
-  ['Lacanau',1,22.2,0,3,-49,9,.21,-42,46],
-  ['Nazare',4,19.5,31,5.3,-51,53,.81,-41,49],
-  ['Large',5,20.6,-53,13,2,7,3,-61,39],
-  ['Bord',5,18.7,0,1.9,-51,1,.42,-43,60],
-  ['Retour',5,23.36,-8,2.1,-49,3,.32,-42,54]
+  ['Pipeline',5,.85,-8,2.1,-49,3,.32,-42,54],
+  ['Torche',2,-1.29,-4,4,-51,12,.2,-40,49],
+  ['Quiberon',0,null,-1,1.97,-47,9,.21,-41,53],
+  ['Tahiti',3,.71,1,6,-36,3,.1,-45,47],
+  ['Lacanau',1,2.61,0,3,-49,9,.21,-42,46],
+  ['Nazare',4,-.09,31,5.3,-51,53,.81,-41,49],
+  ['Large',5,1.01,-53,13,2,7,3,-61,39],
+  ['Bord',5,-.89,0,1.9,-51,1,.42,-43,60],
+  ['Retour',5,3.77,-8,2.1,-49,3,.32,-42,54]
  ]){
   if(process.argv[2]&&!process.argv.slice(2).includes(name))continue
   const shot=()=>page.evaluate(a=>inspectWash(...a),args)

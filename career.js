@@ -19,7 +19,7 @@ const originals=[
   ['La côte sauvage','lip',2,460,'Réussis deux off the lip.','En longeant la vague, tourne avec Q ou D vers la crête. Dès que « Off the lip » apparaît, appuie sur E sans Maj ni S, puis relâche la direction. Les deux virages peuvent se faire sur des vagues différentes.']
  ]]
 const [reef,coast]=originals
-const tube=['Dans le bleu','tube',1,390,'Reste 1 s dans un tube et ressors debout.','Au pic, guette la mention « Vague à tube ». Tourne-toi vers la plage avec R, rame puis lève-toi avec Espace. Vire avec Q ou D. Relâche quand la planche longe la plage et garde cette ligne sous la lèvre. Ressors debout par l’ouverture.']
+const tube=['Dans le bleu','tube',1,390,'Reste 1 s dans un tube et ressors debout.','Au pic, guette la mention « Vague à tube ». Tourne-toi vers la plage avec R, rame puis lève-toi avec Espace. Vire avec Q ou D. Relâche quand la planche longe la plage. Si ta vitesse passe dans l’orange, garde Maj pour tenir le rail ou pompe avec Ctrl. Ressors debout par l’ouverture.']
 const touch=['Du bout des doigts','touch',1,480,'Effleure la paroi 0,4 s et ressors debout.','Entre dans un nouveau tube. Maintiens T ou le bouton « Toucher » pour poser la main sur la paroi. Reste en équilibre et sors du tube sans tomber.']
 export const lessons=[
  [reef[0],...coast],
@@ -103,11 +103,8 @@ export class Career{
   d.spot=i;this.save();return true
  }
  watch(s,dt){
-  if(this.session!==s){this.session=s;this.paid=new Set();this.start=-1;this.dived=null;this.lastTrick=null}
-  const nearest=s.dive&&this.assigned&&this.task?.[1]==='canard'?s.local().best:null
-  if(s.dive&&s.depth>.42&&nearest&&Math.abs(nearest.d)<.8&&nearest.broken>.27&&this.dived!==nearest.w){
-   this.dived=nearest.w;this.advance('canard')
-  }
+  if(this.session!==s){this.session=s;this.paid=new Set();this.start=-1;this.lastTrick=null}
+  if(s.ducked)this.advance('canard')
   if(s.trick&&s.trick!==this.lastTrick){
    this.lastTrick=s.trick
    if(s.trick.family==='lip')this.advance('lip')

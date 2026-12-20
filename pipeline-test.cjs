@@ -21,7 +21,7 @@ window.inspectPoint=(x,y,z,tx,ty,tz,fov)=>{
  if(!s||s.spot!==5){
   destinations.value='5';start();s=new Session(71,undefined,5);sessionFrame(0)
  }
- camera.position.set(x,y,z);camera.lookAt(tx,ty,tz);camera.fov=fov;camera.updateProjectionMatrix();camera.updateMatrixWorld()
+ camera.position.set(x,y,z??lineup);camera.lookAt(tx,ty,tz);camera.fov=fov;camera.updateProjectionMatrix();camera.updateMatrixWorld()
  beach.updateStones(camera);renderer.render(scene,camera)
  return [renderer.info.render.triangles,beach.triangles]
 }`
@@ -41,7 +41,7 @@ const html=fs.readFileSync('Tatabeach.html','utf8').replace(/<script>[\s\S]*?<\/
  for(const [name,...args] of [
   ['cote',-61,14,7,9,6,-82,39],
   ['plage',-4,2,-49,-34,5,-77,49],
-  ['pic',0,3,14,18,5,-78,42],
+  ['pic',0,3,null,18,5,-78,42],
   ['palmes',49,2.1,-56,46,8,-89,52],
   ['parc',6.9,2.97,-77,4.1,3.8,-49,48],
   ['large',-2,28,45,43,1,-17,40]

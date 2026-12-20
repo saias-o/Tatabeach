@@ -6,7 +6,7 @@ window.inspectWash=(spot,seconds,x,y,z,tx,ty,tz,fov)=>{
   if(mode!=='menu')menu()
   destinations.value=spot;start()
  }
- if(!beach.solid||beach.solid(0,14))throw Error('Lineup inaccessible')
+ if(!beach.solid||beach.solid(0,lineup))throw Error('Lineup inaccessible')
  if(spot===6&&(!beach.solid(31,0)||beach.solid(34,0)||beach.solid(31,1.8)||!beach.solid(31,6)))throw Error('Pier collision')
  if(spot===7&&!Array.from({length:6},(_,i)=>beach.solid(-73+i,-27)).some(Boolean))throw Error('Missing groyne')
  s=new Session(71,undefined,spot)
@@ -17,7 +17,7 @@ window.inspectWash=(spot,seconds,x,y,z,tx,ty,tz,fov)=>{
   return
  }
  s.t=seconds
- for(const wave of s.waves)wave.z-=s.t*3.65
+ s.advanceWaves(s.t)
  s.x=x;s.z=z
  clock.value=s.t;water.update(s,fx.px.value)
  shore.craft.position.set(-33,s.water(-33,-26)+.16,-26)

@@ -4,14 +4,14 @@ const input=fs.readFileSync('game.js','utf8')+`
 window.launchMundaka=()=>{
  destinations.value='8';destinations.onchange()
  start()
- if(!beach.solid(39,-17)||!beach.solid(27,-37)||beach.solid(0,14))throw Error('Harbour collision')
+ if(!beach.solid(39,-17)||!beach.solid(27,-37)||beach.solid(0,lineup))throw Error('Harbour collision')
  s=new Session(71,undefined,8)
  s.solid=beach.solid
  sessionFrame(0)
  return [$('waveInfo').textContent,beach.triangles]
 }
 window.inspectMundaka=(x,y,z,tx,ty,tz,fov)=>{
- camera.position.set(x,y,z);camera.lookAt(tx,ty,tz);camera.fov=fov;camera.updateProjectionMatrix()
+ camera.position.set(x,y,z??lineup);camera.lookAt(tx,ty,tz);camera.fov=fov;camera.updateProjectionMatrix()
  beach.updateStones(camera);mirror();renderer.render(scene,camera)
 }
 window.takeLeft=until=>{
@@ -58,7 +58,7 @@ const html=fs.readFileSync('Tatabeach.html','utf8').replace(/<script>[\s\S]*?<\/
   }
   await shot('depart')
   await page.addStyleTag({content:'body>*:not(canvas){display:none!important}'})
-  await shot('pic',0,3.8,14,9,12.9,-55,53)
+  await shot('pic',0,3.8,null,9,12.9,-55,53)
   await shot('port',38,6.6,-4,60,8,-40,48)
   await shot('village',-16,6.6,-18,23,14,-54,54)
   await shot('chapelle',5,9,47,50,12.6,75,28)

@@ -7,12 +7,61 @@ const pumpDuration=2,pumpRelease=.39
 export const angle=a=>Math.atan2(sin(a),cos(a))
 // Metres the whole break sits offshore of the original layout. The beach stays
 // put, so waves shoal, break and peel over a longer run before reaching the sand.
-export const outside=22
+export const outside=54
 export const lineup=-8+outside
+export const waveSpeed=4.02,offshoreLimit=lineup+155,paddleSpeed=2.47
+const openingZ=lineup+13.5,firstLandfall=(openingZ+44)/waveSpeed
+const diveTime=1.68,extraDive=.88,doubleTap=.46
+export const exitMoves=[
+ {kind:'salute',name:'Bras d’honneur',duration:1.55},
+ {kind:'cheer',name:'Bras en l’air',duration:1.85},
+ {kind:'flip',name:'Salto',duration:1.78}
+]
 // Whitewater waves break well outside the peak, close
 // out quickly along the line and roll to the sand as foam that slowly runs out.
-export const soupEarly=18,soupShare=[.05,.22,.22,.22,.22,.12,.17,.15,.12]
+export const soupEarly=18,soupShare=[.05,.22,.22,0,.22,0,.17,.15,.12]
 const follow=(a,b,k,dt)=>mix(a,b,1-exp(-k*dt))
+
+// Two paths around each bank, ordered by world X. Each runs from a beach
+// entrance to an offshore outlet, with a flat core and a graded shoulder.
+// The sign, current, wave profile and WebGL uniforms all use these metres.
+export const channelStart=-43,channelSlope=12
+const lane=(beach,outlet,radius,speed,reach,bend=lineup+6)=>({beach,outlet,radius,speed,reach,bend})
+export const channels=[
+ [lane(-46,-80,7,1.4,34),lane(94,115,8,1.1,26,6)], // Quiberon
+ [lane(-93,-115,8,1.8,45,6),lane(41,84,8,2.8,84)], // Lacanau
+ [lane(-38,-75,6,2.6,72),lane(104,114,8,1.6,38,6)], // La Torche
+ [lane(-94,-114,8,2.1,60,6),lane(44,88,7,3.8,133)], // Teahupo’o
+ [lane(-94,-113,8,3.2,110,6),lane(47,78,8,4.2,148)], // Nazaré
+ [lane(-45,-84,8,3.6,126),lane(94,114,8,2.3,62,6)], // Pipeline
+ [lane(-94,-113,8,.9,24,6),lane(57,91,8,1.2,28)], // Cocoa Beach
+ [lane(-42,-68,7,3.1,96),lane(94,116,8,2.1,60,6)], // Hatteras
+ [lane(-65,-114,8,1.7,52,6),lane(13,25,5,2.9,87)] // Mundaka
+]
+export const channelX=(lane,z)=>mix(lane.beach,lane.outlet,smooth(channelStart,lane.bend,z))
+export const longSide=spot=>abs(channels[spot][0].outlet)>channels[spot][1].outlet?-1:1
+const bankEdge=(lane,x,z)=>abs(x-channelX(lane,z))-lane.radius
+export function channelAt(spot,x,z){
+ const [a,b]=channels[spot]
+ return 1-smooth(0,channelSlope,Math.min(bankEdge(a,x,z),bankEdge(b,x,z)))
+}
+export function currentAt(spot,x,z){
+ const [a,b]=channels[spot]
+ const path=abs(x-channelX(a,z))<abs(x-channelX(b,z))?a:b
+ const dx=channelX(path,z)-x
+ const channel=1-smooth(0,channelSlope,abs(dx)-path.radius)
+ const end=lineup+path.reach
+ const active=smooth(-44,-36,z)*(1-smooth(end-21,end,z))
+ const u=clamp((z-channelStart)/(path.bend-channelStart),0,1)
+ const slope=(path.outlet-path.beach)*6*u*(1-u)/(path.bend-channelStart)
+ // Inshore water runs down the bank into the cut. The outgoing jet follows
+ // its curve, then spreads back toward the line-up beyond the breaking zone.
+ const feed=smooth(3,14,abs(x))*(1-smooth(0,lineup,z))
+ const vx=mix(Math.sign(dx)*.32*path.speed*feed,slope*path.speed+clamp(.19*dx,-.88,.88),channel)
+ const returnFlow=smooth(lineup+4,lineup+20,z)*(1-smooth(end,end+19,z))*(1-channel*active)
+ return {vx:vx*active-clamp(x*.035,-.66,.66)*returnFlow,
+  vz:mix(-.33*feed-.12,path.speed,channel)*active-.36*returnFlow,channel,path}
+}
 // Distances along the face are measured in units of this horizontal scale.
 // A broader base keeps the face of a nine metre wave rideable.
 export const waveWidth=size=>1+.09*Math.max(0,size-5)-.16*(1-smooth(1,3.5,size))
@@ -20,27 +69,32 @@ export function section(w,x){
  const u=x-w.center
  const z=w.z+.0024*u*u+.48*sin(.14*u+w.phase)
  // At Mundaka the bank runs left from the harbour, which shelters its far side.
- const shoulder=(1-smooth(52,135,abs(u)))*(w.left?1-smooth(13,36,x):1)
+ const shoulder=(1-.24*smooth(9,65,abs(u)))*(1-smooth(76,151,abs(u)))*(w.left?1-smooth(13,36,x):1)
+ const channel=channelAt(w.spot,x,z)
  const soup=w.soup?1:0,lead=14+outside+soupEarly*soup
  const shoal=1-smooth(10+outside+14*soup,45+outside+14*soup,z)
- const energy=shoulder*smooth(-44,-22,z)
+ const energy=shoulder*smooth(-44,-22,z)*(1-smooth(lineup+72,lineup+119,z))
  // Once broken, a whitewater bore loses height as it travels.
  const spent=soup*(1-smooth(-29,lineup,z))
- const h=w.size*energy*(.44+.56*shoal)*(1-.06*(1-cos(.21*u+w.phase))*smooth(0,18,abs(u)))*(1-.42*spent)
+ const swell=w.size*energy*(.44+.56*shoal)*(1-.06*(1-cos(.21*u+w.phase))*smooth(0,18,abs(u)))*(1-.42*spent)
+ const h=mix(swell,Math.min(.34,swell*.09),channel)
  const peel=w.left?6-.52*u:.45*abs(u)
- const broken=shoal*energy*smooth(.0,1.3,h)*(.33+.67*smooth(-8,4,lead-z-(soup?.16*abs(u):peel)))
- return {z,h,broken}
+ const broken=(1-channel)*shoal*energy*smooth(.0,1.3,h)*smooth(-10,4,lead-z-(soup?.16*abs(u):peel))
+ return {z,h,broken,channel}
 }
 // The same envelope drives the overhanging sheet, barrel camera and scoring.
 export function curlAt(w,x,part=section(w,x)){
  if(!w.tube)return 0
- const curl=smooth(-34,-24,part.z)*(1-smooth(8+outside,19+outside,part.z))*smooth(.46,.86,part.h)
+ const path=channels[w.spot][x<w.center?0:1],edge=bankEdge(path,x,part.z)
+ // The curtain opens before the bank runs out, leaving room to ride out.
+ const open=w.left&&x>=w.center?1:smooth(13,clamp(bankEdge(path,w.center,part.z),14,36),edge)
+ const curl=open*smooth(-34,-24,part.z)*(1-smooth(8+outside,19+outside,part.z))*smooth(.46,.86,part.h)
  if(w.left){
   // Pitch beside the harbour first. The shoulder stays clear at the take-off
   // until the line runs down the bank and the curtain closes behind the rider.
-  const along=w.center-x,launch=w.center-4.5+4.12*Math.max(0,16-w.z)
-  const front=Math.min(launch,clamp(14+(21-w.z)*1.71,10,72))
-  const tail=Math.max(-9,(14-w.z)*1.34)
+  const along=w.center-x,launch=w.center-4.5+4.12*Math.max(0,lineup+2-w.z)
+  const front=Math.min(launch,clamp(14+(lineup+7-w.z)*1.71,10,72))
+  const tail=Math.max(-9,(lineup-w.z)*1.34)
   return curl*smooth(tail-6,tail+1,along)*(1-smooth(front-6,front+4,along))
  }
  const span=clamp(20+(9+outside-part.z)*1.75,17,72)
@@ -58,7 +112,8 @@ export function swashAt(s,x,out=[]){
  const fringe=.48*sin(.38*x+t*.84)+.26*sin(.82*x-.94*t)+.12*sin(1.63*x+.57*t)
  // Smaller breakers keep washing through between sets and before the first one.
  const period=7.6,rate=3.12
- const age=t+.39+.62*sin(.129*x+phase+t*.31)+.17*fringe+.27*sin(.34*x-.43*t)
+ // Keep the smaller pulse just ahead of the set as the peak moves offshore.
+ const age=t-firstLandfall+1.35+.62*sin(.129*x+phase+t*.31)+.17*fringe+.27*sin(.34*x-.43*t)
  const cycle=age-period*Math.floor((age+5.25)/period)
  const smallZ=-44-rate*cycle
  const small=.215+.049*cos(.21*x-.76*t+phase)+.036*sin(.49*x+t*.61)
@@ -74,10 +129,10 @@ export function swashAt(s,x,out=[]){
   // The travelling section bends around the peak. Keep following its phase
   // after section().h has fallen below the threshold for surfing.
   const z=w.z+.0024*u*u+.48*sin(.14*u+w.phase)+.36*fringe
-  const seconds=(-44-z)/3.65
+  const seconds=(-44-z)/waveSpeed
   if(seconds< -4.4||seconds>10.9)continue
   const power=(.24+.32*smooth(1,8,w.size))*(w.soup?.91:1)*
-   (1-.7*smooth(52,135,abs(u)))*(1+.12*sin(.22*u+w.phase))
+   (1-.7*smooth(52,135,abs(u)))*(1+.12*sin(.22*u+w.phase))*(1-.88*channelAt(s.spot,x,z))
   const distance=abs(z+38)
   if(distance<nearest){
    nearest=distance;crest=z
@@ -114,11 +169,14 @@ export class Session{
   this.state='paddle';this.wave=null;this.waves=[]
   this.count=0;this.batch=0
   this.speed=0;this.stroke=0;this.strokeWeight=0;this.turn=0;this.dive=0;this.depth=0;this.pivot=0
+  this.diveStart=-10;this.tapAt=-10;this.deep=false;this.ducked=null
   this.surge=0;this.slip=0;this.fly=0;this.lift=0;this.vy=0;this.foam=0;this.kick=0;this.skid=0
   this.driftX=0;this.driftZ=0;this.deckAngle=this.h
   this.event='';this.until=0;this.splash=0;this.wash=0;this.lock=0
   this.inTube=false;this.cover=0;this.hand=0;this.insideTime=0;this.touchTime=0
-  this.tubeExit=null;this.pendingExit=null;
+  this.tubeExit=null;this.pendingExit=null
+  this.tubeRisk=0;this.tubeLimit=0;this.lostTube=null
+  this.tubeGrab=0;this.grabHeld=false;this.exitUntil=0;this.celebration=null;this.queuedMove=null
   // Sprint paddling, held breath, aerials and the running combo.
   this.stamina=1;this.tired=false;this.sprinting=false
   this.breath=1;this.rise=0;this.drowned=false;this.sinkT=0;this.pearlT=0
@@ -127,7 +185,7 @@ export class Session{
   this.remounted=-2;this.action=null;this.charge=0;this.boost=0;this.impact=0;this.rail=0;this.carve=0
   this.autoPump=null;this.coil=0;this.extension=0;this.rebound=null
   this.airSide=1;this.grabSide=1;this.spinSpeed=0;this.revert=0
-  this.fill(5.5+outside)
+  this.fill(openingZ)
  }
  random(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296}
  fill(first){
@@ -142,7 +200,8 @@ export class Session{
      this.center=6+4*this.random()
      this.power=this.batch===1?4:3+this.random()
     }else{
-     this.center=this.batch===1?0:Math.sin(this.batch*2.39)*27+(this.random()-.5)*19
+     // Keep the peak on its bank instead of moving a whole set into a cut.
+     this.center=this.batch===1?0:Math.sin(this.batch*2.39)*6+(this.random()-.5)*5
      this.power=(this.batch===1?4.25:3.26+this.random()*1.47)*[.76,.93,.97,1,1,1.12,.57,1.08][this.spot]
      this.hollow=this.spot>0&&this.spot!==6&&(this.batch===1||this.random()<[0,.38,.43,.57,.53,.83,0,.7][this.spot])
     }
@@ -168,7 +227,9 @@ export class Session{
     this.spot===4?(10+Math.floor(this.random()*81))/10:
     this.spot===3&&i===this.smallIndex?this.smallHeight:
     tube?Math.max(4.76,size*1.14):soup?size*.8:size
-   this.waves.push({z,tube,soup,soft,left,center:this.center+(left?2:6)*sin(1.7*i),phase:this.random()*6.28,size:peak,width:waveWidth(peak),group:this.batch,index:i+1})
+   const center=this.center+(left?2:4)*sin(1.7*i)
+   this.waves.push({z,tube,soup,soft,left,spot:this.spot,center:this.spot===6?Math.min(0,center):center,
+    phase:this.random()*6.28,size:peak,width:waveWidth(peak),group:this.batch,index:i+1})
    this.count--
   }
  }
@@ -180,7 +241,7 @@ export class Session{
   }
  }
  advanceWaves(dt){
-  for(const w of this.waves)w.z-=3.65*dt
+  for(const w of this.waves)w.z-=waveSpeed*dt
   this.waves=this.waves.filter(w=>w.z>-85);this.fill()
  }
  water(x,z){
@@ -211,8 +272,17 @@ export class Session{
  get standing(){return this.state==='surf'||this.state==='air'}
  get upright(){return this.standing||this.state==='recover'||this.state==='sink'||this.state==='pearl'}
  get swimming(){return this.state==='swim'||this.state==='fall'||this.state==='under'}
- get locked(){return this.state==='fall'||this.state==='air'||this.state==='sink'||this.state==='pearl'||this.state==='under'||this.depth>.22}
- get busy(){return !!(this.action||this.kick||this.aerial)}
+ get locked(){return this.state==='fall'||this.state==='air'||this.state==='sink'||this.state==='pearl'||this.state==='under'||this.dive>0||this.wash>0}
+ get busy(){return !!(this.action||this.kick||this.aerial||this.celebration)}
+ get canCelebrate(){
+  return this.state==='surf'&&!this.busy&&(
+   this.exitUntil>this.t||this.scoredTube!==this.wave&&(!!this.pendingExit||this.inTube&&this.insideTime>=1))
+ }
+ celebrate(move){
+  if(this.exitUntil<=this.t){this.queuedMove=move;return}
+  this.celebration={...move,elapsed:0}
+  this.queuedMove=null;this.exitUntil=0
+ }
  // The hint, touch button and key handler all use the same decision.
  get trickZone(){
   if(this.state!=='surf'||this.busy||this.lock>0||this.surge<=3.1)return ''
@@ -225,7 +295,7 @@ export class Session{
  get surfMove(){
   switch(this.trickZone){
    case 'lip':
-    if(this.input.slide)return 'Fin-free snap'
+    if(this.input.slide&&!this.inTube)return 'Fin-free snap'
     return this.input.brake&&this.surge>7.3?'Snap':'Off the lip'
    case 'face':return this.input.slide?'360 glissé':'Floater'
    default:return ''
@@ -260,9 +330,11 @@ export class Session{
   this.action=null;this.skid=0;this.autoPump=null;this.rebound=null
   this.coil=this.extension=this.charge=this.boost=this.impact=this.carve=this.rail=this.revert=0
   this.side=0;this.inTube=false;this.cover=this.hand=0;this.pendingExit=null
+  this.tubeRisk=0;this.tubeLimit=0;this.lostTube=null
+  this.tubeGrab=0;this.grabHeld=false;this.exitUntil=0;this.celebration=null;this.queuedMove=null
   this.grabTime=this.spin=this.spinSpeed=0
  }
- need(w){return (w.soft?2.85:1.36)/this.board.paddle}
+ need(w){return (w.soft?2.53:1.36)/this.board.paddle}
  waterEntry(fall){
   if(fall)this.dropCombo();else this.bank()
   this.clearRide();this.aerial=false;this.flip=0;this.grab=0
@@ -346,7 +418,7 @@ export class Session{
  canRecover(w){
   if(this.state!=='paddle'||!w||this.lock||this.dive||this.pivot||cos(this.h)<=.53)return false
   const need=this.need(w.w)
-  return w.d>1.15&&w.d<6.45&&w.h>.72/this.board.grip&&w.z<37+outside&&
+  return w.d>1.15&&w.d<6.45&&w.h>.72/this.board.grip&&w.channel<.6&&w.z<37+outside&&
    -this.vz>=need*.82&&-this.vz<=need
  }
  startAction(spin,d){
@@ -371,7 +443,7 @@ export class Session{
   this.slip=a.spin?sin(pi*k):0
   this.surge=follow(this.surge,clamp(4.4+.68*sectionAtBoard.h+this.boost*2,4.6,11),1.08,dt)
   this.vx=follow(this.vx,sin(this.h)*this.surge,6,dt)
-  this.vz=-3.65+slope*this.vx+clamp((d-target)*this.wave.width*12,-8,8)
+  this.vz=-waveSpeed+slope*this.vx+clamp((d-target)*this.wave.width*12,-8,8)
   if(d<-.3||d>9.6||sectionAtBoard.h<.65||this.z< -40||this.wave.soup&&this.t-this.start>7){
    this.paddle('Fin de vague');return
   }
@@ -385,7 +457,7 @@ export class Session{
  launch(){
   this.state='air';this.aerial=true;this.fly=0
   this.vy=3.7+.34*this.surge;this.airY=this.water(this.x,this.z)+.25;this.lift=.25
-  this.vx=sin(this.h)*this.surge*.8;this.vz=-4.9
+  this.vx=sin(this.h)*this.surge*.8;this.vz=-waveSpeed-1.25
   this.spin=0;this.flip=0;this.grab=0;this.grabTime=0;this.airTop=0;this.zFresh=false
   this.airSide=Math.sign(this.vx)||1;this.grabSide=1;this.spinSpeed=0
   this.launchHeading=this.h;this.charge=0
@@ -418,6 +490,39 @@ export class Session{
   this.trickDone(name,(clean?1.25:1)*(450+320*halves+1250*f+(grab?250+620*Math.min(this.grabTime,1.6):0)+110*this.airTop),name,clean?'Réception parfaite':'Réception')
   this.trick.grab=grab
  }
+ get canExtend(){return this.dive>0&&!this.deep&&this.t-this.diveStart<=1.05}
+ get tapPending(){return this.canExtend&&this.t-this.tapAt<=doubleTap}
+ get divePitch(){
+  const arch=t=>sin(pi*clamp(2*t/diveTime,0,1))
+  return this.dive?.39*(arch(this.dive)-arch(this.t-this.diveStart)):0
+ }
+ divePress(){
+  if(!this.dive){
+   this.diveStart=this.t;this.tapAt=-10;this.deep=false
+   this.dive=diveTime;this.lock=diveTime+.62;this.splash=.65
+  }else if(this.tapPending){
+   this.deep=true;this.deepAt=this.t
+   this.dive+=extraDive;this.lock+=extraDive;this.splash=.42
+  }else if(this.canExtend)this.tapAt=this.t
+ }
+ // Resolve the crossing once per crest. Use the same result for the impact,
+ // the on-screen feedback and the coach's duck-dive lesson.
+ crossBreaker(best){
+  if(!best||best.w===this.lastHit||best.broken<=.27||best.d>.22||best.d< -1.2)return
+  this.lastHit=best.w
+  const big=best.w.size>4
+  if(this.dive&&this.depth>.48&&(!big||this.deep&&this.depth>.66)){
+   this.ducked=best.w
+   if(big)this.notice('Canard profond · Barre franchie',1.8)
+   return
+  }
+  const force=best.broken*(best.w.soft&&!big?.28:1)
+  this.wash=(big?1.35:.65)*force
+  this.dive=0;this.deep=false;this.splash=1.2
+  this.vz=Math.min(0,this.vz)-(big?5.3:2.7)*force
+  this.vx*=.36
+  if(cos(this.h)<.1||big)this.notice(big?'Canard profond manqué · Espace puis deux appuis rapides':'La mousse te repousse · Plonge un peu plus tôt',2.2)
+ }
  act(code){
   if(this.state==='under'){
    if(code==='Space'){
@@ -426,7 +531,11 @@ export class Session{
    }
    return
   }
-  if(this.locked)return
+  if(code==='Space'&&this.dive){this.divePress();return}
+  if(this.locked&&!(code==='KeyF'&&this.state==='swim'&&this.wash))return
+  if(this.canCelebrate&&/^(Digit|Numpad)[123]$/.test(code)){
+   this.celebrate(exitMoves[Number(code.at(-1))-1]);return
+  }
   if(code==='ControlLeft'||code==='ControlRight'){
    if(this.canPump)this.startPump()
    return
@@ -443,7 +552,7 @@ export class Session{
   }
   if(code==='KeyE'){
    if(this.atLip){
-    this.kickName=this.surfMove;this.fin=!!this.input.slide
+    this.kickName=this.surfMove;this.fin=!!this.input.slide&&!this.inTube
     this.charge=0;this.kick=.48;this.kickFrom=angle(this.h);this.kickTo=Math.sign(sin(this.h)||1)*.64
     this.splash=1.08;this.lock=.72;this.carve=0;this.kickSpeed=this.surge
    }else if(this.state==='surf'&&!this.busy)this.notice('Tourne vers la crête et attends le signal E',1.25)
@@ -459,7 +568,7 @@ export class Session{
    }else this.notice('Pompe pour prendre assez de vitesse pour sauter',1.3)
    return
   }
-  if(code!=='Space'||this.lock>0||this.action||this.state==='recover')return
+  if(code!=='Space'||this.lock>0||this.action||this.celebration||this.state==='recover')return
   if(this.state==='glide'){
    // Too late: the board is already dropping with the lip and the nose buries.
    if(this.t-this.start>1.45){this.state='pearl';this.pearlT=0;this.splash=1.1;this.notice('Trop tard · Le nez pique !',1.6);return}
@@ -479,14 +588,21 @@ export class Session{
     return
    }
    if(w&&w.d>-.6&&w.d<11&&w.h>.9&&!(this.t-this.remounted<1.1&&!this.input.drive)){this.state='sink';this.sinkT=0;this.splash=.7;this.notice('Trop tôt · La vague ne te porte pas encore',1.8);return}
-   this.dive=1.68;this.lock=2.3;this.splash=.65
-  }else if(!this.dive){
-   this.dive=1.68;this.lock=2.3;this.splash=.65
-  }
+   this.divePress()
+  }else this.divePress()
  }
  step(dt,input){
-  this.tubeExit=null;this.input=input
+  this.tubeExit=null;this.ducked=null;this.input=input
   this.t+=dt;this.lock=Math.max(0,this.lock-dt);this.splash*=exp(-4.3*dt)
+  this.wash=Math.max(0,this.wash-dt)
+  if(this.celebration){
+   const move=this.celebration
+   move.elapsed+=dt
+   if(move.elapsed>=move.duration){
+    this.celebration=null
+    if(move.coasting)this.paddle('Fin de vague · R pour repartir au large')
+   }
+  }
   if(this.combo){
    if(this.busy||this.inTube||this.pendingExit)this.combo.until+=dt
    if(this.t>=this.combo.until)this.bank()
@@ -502,10 +618,11 @@ export class Session{
   const sprint=!!(input.sprint??input.slide)&&!this.tired&&this.stamina>0
   this.advanceWaves(dt)
   const {best,coming,foam}=this.local();this.foam=foam
+  if(this.dive&&this.dive<=dt){this.splash=.65;this.deep=false}
   this.dive=Math.max(0,this.dive-dt)
-  const sub=this.dive?sin(pi*this.dive/1.68):0
-  this.depth=this.state==='under'?.95-.62*this.rise:this.state==='fall'?sin(pi*this.lock/1.62)*.72:sub
-  if(this.dive>0&&this.dive<dt*1.1)this.splash=.65
+  const sub=this.dive?sin(pi/diveTime*Math.min(this.dive,this.t-this.diveStart,diveTime*.5)):0
+  this.depth=this.state==='under'?.95-.62*this.rise:this.state==='fall'?sin(pi*this.lock/1.62)*.72:
+   this.wash?this.depth*exp(-6*dt):sub
   if(this.state!=='surf')this.skid=0
   const steer=input.steer,drive=input.drive,brake=input.brake
   this.turn=follow(this.turn,steer,9,dt)
@@ -542,10 +659,21 @@ export class Session{
    const s=section(this.wave,this.x),d=(s.z-this.z)/this.wave.width
    this.pump(dt,input,d)
    if(this.action)this.rideAction(dt,d,s)
+   else if(this.celebration&&this.z> -40&&(this.celebration.coasting||s.h<.65||d>9.6||d<-.19)){
+    // Let the board coast on its momentum through the landing, even when
+    // the shoulder flattens out into a channel partway through the gesture.
+    this.celebration.coasting=true
+    const flow=currentAt(this.spot,this.x,this.z)
+    this.vx=follow(this.vx,flow.vx,.86,dt);this.vz=follow(this.vz,flow.vz,.86,dt)
+   }
    else{
    const pressure=smooth(.3,3,d)*(1-smooth(4.3,9,d))*s.h/3
-   this.slip=follow(this.slip,input.slide?1:0,6,dt)
-   this.skid=follow(this.skid,this.slip*(this.turn*.53+.31*Math.sign(sin(this.h))),7,dt)
+   // Holding Shift to grab must not kick the tail loose on the way out.
+   if(!input.slide)this.grabHeld=false
+   else if(this.inTube||this.wave.tube&&this.cover>.22)this.grabHeld=true
+   this.slip=follow(this.slip,input.slide&&!this.grabHeld?1:0,6,dt)
+   const loose=this.tubeRisk*(1-this.tubeGrab)
+   this.skid=follow(this.skid,this.slip*(this.turn*.53+.31*Math.sign(sin(this.h)))+.22*loose*(this.tubeSide||0),7,dt)
    if(this.kick>0){
     this.kick=Math.max(0,this.kick-dt)
     const phase=1-this.kick/.48
@@ -575,24 +703,36 @@ export class Session{
    const equilibrium=(3.85+pressure*3.48+drive*1.05+this.boost*3.2-.75*smooth(.04,.44,this.charge)+down*1.25-brake*3.45-this.slip*1.6)*(this.wave.soup?.8*(1-.45*fade):1)
    this.surge=follow(this.surge,clamp(equilibrium*this.board.speed,.85,12.7),1.87,dt)
    const grip=(8.7-this.slip*6.8)*this.board.grip
-   const carry=clamp(3.65-.43*(d-3.3),1.1,5.05)*(1-.8*fade)
-   const vx=side*this.surge
+   const carry=clamp(waveSpeed-.43*(d-3.3),1.1,5.45)*(1-.8*fade)
+   // On the softer shoulder, part of the available speed is already
+   // carried shoreward. Keep full drive in the pocket and under the lip.
+   const shoulder=smooth(12,48,abs(this.x-this.wave.center))*(1-this.cover)
+   const along=Math.sqrt(Math.max(.36*this.surge*this.surge,this.surge*this.surge-carry*carry))
+   const vx=side*mix(this.surge,.77*along,shoulder)
    let vz=-carry-down*this.surge*.74
-   // Follow the moving pocket when trimming across a hollow wave.
-   if(this.wave.tube&&!this.kick&&d>1.3&&d<8.5){
+   // Follow the bend of the crest when trimming parallel to the beach.
+   if(!this.wave.soup&&!this.kick&&d>1.3&&d<8.5){
     const trim=smooth(.73,.97,abs(side))*smooth(.15,.83,this.t-this.start)
     const slope=.0048*(this.x-this.wave.center)+.0672*cos(.14*(this.x-this.wave.center)+this.wave.phase)
-    vz=mix(vz,-3.65+slope*vx+1.6*(d-3.49)-down*this.surge*.67,trim)
+    if(this.wave.tube){
+     // A loose tail drops down the face. Gripping the rail steadies the
+     // board without accelerating it. A missed barrel releases onto the face.
+     const line=this.lostTube===this.wave?5.85:3.49+.72*loose
+     const drift=down*this.surge*.67*(1-.5*this.tubeGrab)
+     vz=mix(vz,-waveSpeed+slope*vx+1.6*(d-line)-drift,trim)
+    }
+    else vz+=slope*vx*trim
    }
    this.vx=follow(this.vx,vx,grip,dt)
    this.vz=follow(this.vz,this.kick>0?-6.65:vz,this.kick>0?18:grip,dt)
+   if(this.inTube&&!this.kick)this.balanceTube(dt,s)
    if(this.wave.soup&&(fade>.92||fade>.2&&d<.45))this.paddle('La mousse ne te pousse plus · R pour repartir')
    else if(d<-.19&&!this.kick){
     this.state='air';this.fly=0;this.vy=1.35+this.surge*.26
     this.airY=this.water(this.x,this.z)+.09;this.lift=.09
     this.vz=Math.max(.68,this.vz+1.1);this.splash=.76
    }else if(s.h<.65||d>9.6||this.z< -40)this.paddle('Fin de vague · R pour repartir au large')
-   else if(this.surge<1.53/this.board.grip||this.slip>.96&&abs(this.turn)>.92&&this.surge<3.6)this.waterEntry(true)
+   else if((!this.inTube&&this.surge<1.53/this.board.grip)||this.slip>.96&&abs(this.turn)>.92&&this.surge<3.6)this.waterEntry(true)
    }
   }else if(this.state==='glide'){
    const s=section(this.wave,this.x),d=(s.z-this.z)/this.wave.width
@@ -600,7 +740,7 @@ export class Session{
    this.sprinting=sprint&&drive>0
    const hold=this.wave.soft?drive?this.sprinting?1.04:.97:.8:1
    this.vx=follow(this.vx,sin(this.h)*3.1,5,dt)
-   this.vz=follow(this.vz,(-3.78+(d-3.1)*.57)*hold,6,dt)
+   this.vz=follow(this.vz,(-waveSpeed-.13+(d-3.1)*.57)*hold,6,dt)
    if(this.t-this.start>3.65||cos(this.h)<-.18||d<-.25||s.h<.7||brake)this.paddle(this.wave.soft&&d<-.25?'Vague molle · Elle t’a laissé · Rame plus fort':'La vague est passée')
   }else if(this.state==='recover'){
    // Only the original crest can pick up this underpowered take-off.
@@ -638,27 +778,21 @@ export class Session{
     const a=Math.min(dt*3.54,this.pivot)
     this.h+=a;this.pivot-=a
    }else this.h+=this.turn*(this.swimming?2.16:1.88)*dt
-   const power=drive&&!this.pivot&&this.state!=='fall'?1:0
+   if(this.state!=='fall')this.crossBreaker(best)
+   const power=drive&&!this.pivot&&this.state!=='fall'&&!this.wash?1:0
    this.sprinting=sprint&&power>0
-   const burst=this.sprinting?1.62:1
+   const pace=this.swimming?(this.sprinting?2.9:1.52):(this.sprinting?4.7:paddleSpeed)*this.board.paddle
    this.strokeWeight=follow(this.strokeWeight,power*(this.sprinting?1.25:1),5,dt)
    this.stroke+=dt*(1.25+this.strokeWeight*4.12*(this.sprinting?1.3:1))
-   const propulsion=(this.swimming?1.76:2.86*this.board.paddle)*power*burst*(1+.11*sin(this.stroke*2))+sub*1.18
-   let push=0
-   if(best&&best.d<1.2&&best.d>-2.4&&best.broken>.27&&sub<.45){
-    push=best.broken*5.8*(1-sub)*(best.w.soft?.1:1)
-    if(this.lastHit!==best.w&&best.d<.48&&this.state!=='fall'){
-     this.lastHit=best.w;this.splash=1.07
-     if(cos(this.h)<-.25)this.notice('La mousse te repousse · Plonge un peu plus tôt',2)
-    }
-   }
-   const k=brake||this.pivot?4.3:power?2:1.19
-   this.vx=follow(this.vx,sin(this.h)*propulsion+.11*sin(this.t*.34),k,dt)
-   this.vz=follow(this.vz,-cos(this.h)*propulsion-push-.066,k,dt)
-   if(this.state==='paddle'&&coming&&coming.d>1.15&&coming.d<6.45&&coming.h>.72/this.board.grip&&coming.z<37+outside&&
+   const propulsion=pace*power*(1+.11*sin(this.stroke*2))+(this.dive?sub*(this.deep?2.65:.9):0)
+   const current=currentAt(this.spot,this.x,this.z)
+   const k=this.wash?2.8:brake||this.pivot?4.3:power?2:1.19
+   this.vx=follow(this.vx,sin(this.h)*propulsion+current.vx,k,dt)
+   this.vz=follow(this.vz,-cos(this.h)*propulsion+current.vz-3.8*smooth(0,.52,this.wash),k,dt)
+   if(this.state==='paddle'&&coming&&coming.d>1.15&&coming.d<6.45&&coming.h>.72/this.board.grip&&coming.channel<.6&&coming.z<37+outside&&
      power&&-this.vz>this.need(coming.w)&&cos(this.h)>.53&&!this.dive&&!this.lock){
     this.wave=coming.w;this.state='glide';this.start=this.t;this.splash=.36;this.until=0
-   }else if(this.state==='paddle'&&coming?.w.soft&&coming.d>1.15&&coming.d<2.4&&power&&cos(this.h)>.53&&this.softWarned!==coming.w&&-this.vz<=this.need(coming.w)){
+   }else if(this.state==='paddle'&&coming?.w.soft&&coming.channel<.6&&coming.d>1.15&&coming.d<2.4&&power&&cos(this.h)>.53&&this.softWarned!==coming.w&&-this.vz<=this.need(coming.w)){
     this.softWarned=coming.w;this.notice('Vague molle · Rame plus fort avec Maj',2.2)
    }
   }
@@ -672,15 +806,39 @@ export class Session{
   this.barrel(dt,input)
   this.speed=Math.hypot(this.vx,this.vz)
   const ox=this.x,oz=this.z
-  this.x=clamp(this.x+this.vx*dt,-125,125);this.z=clamp(this.z+this.vz*dt,-46,80)
+  this.x=clamp(this.x+this.vx*dt,-125,125);this.z=clamp(this.z+this.vz*dt,-46,offshoreLimit)
   // Headland rock: bounce off it, and a standing rider goes down.
   if(this.solid?.(this.x,this.z)){
    this.x=ox;this.z=oz;this.vx*=-.25;this.vz*=-.25
    if(this.upright||this.state==='air'){this.waterEntry(true);this.notice(this.spot===6?'Les pilotis ! · Chute':'Les rochers ! · Chute',2.2)}
   }
-  if(abs(this.x)>=124.8||this.z>=79.9||this.z<=-45.95){
+  if(abs(this.x)>=124.8||this.z>=offshoreLimit-.1||this.z<=-45.95){
    if(this.standing)this.paddle()
    this.notice(this.z< -45?'Bord de plage · R pour repartir':'Limite du spot · R pour faire demi-tour',1.2)
+  }
+ }
+ // Only speed along the wall helps outrun the lip. Motion carried
+ // shoreward by the wave does not count towards this speed.
+ get tubeSpeed(){return abs(this.vx)}
+ get railLimit(){return Math.max(0,this.tubeLimit-3.25*Math.max(this.tubeGrab,this.input.slide?.65:0))}
+ get tubeWarning(){return this.inTube&&this.tubeRisk>.08&&!this.grabHeld}
+ balanceTube(dt,part){
+  // Integrate the metres lost to the lip. Allow brief stalls and give the
+  // player time to pump, release the brake or set the rail with Shift.
+  this.tubeLimit=Math.min(11.25,2.95+1.025*part.h)*(1+.42*(1-this.board.grip))
+  const deficit=this.railLimit-this.tubeSpeed
+  const loss=deficit>0?deficit*smooth(.06,.32,this.insideTime):deficit*1.35
+  this.tubeRisk=clamp(this.tubeRisk+dt*loss/2.1,0,1)
+  if(this.tubeRisk>.46)this.splash=Math.max(this.splash,.46*this.tubeRisk)
+ }
+ missTube(fall){
+  this.queuedMove=this.pendingExit=null;this.exitUntil=0
+  if(fall){
+   this.waterEntry(true)
+   this.notice('La lèvre te rattrape · Attrape le rail ou pompe plus tôt',2.5)
+  }else{
+   this.lostTube=this.wave;this.splash=.78
+   this.notice('Tu glisses hors du tube · Pompe pour repartir sur la face',2.3)
   }
  }
  barrel(dt,input){
@@ -689,35 +847,65 @@ export class Session{
   const d=ride?(p.z-this.z)/w.width:0
   const curl=ride?curlAt(w,this.x,p):0
   const lateral=w?.left?-sin(this.h):abs(sin(this.h))
-  const inside=curl>.68&&d>2.42&&d<4.64&&lateral>.78&&this.t-this.start>.68&&!this.kick
-  if(inside){
+  const inside=curl>.68&&d>2.42&&d<4.64&&lateral>.78&&this.t-this.start>.68&&!this.kick&&!this.celebration
+  // A slow slide through the curtain isn't a successful exit. Cancel
+  // queued gestures and mission credit even if the opening is very close.
+  const failing=this.tubeRisk>=1||!inside&&this.tubeRisk>.55&&this.tubeSpeed<this.tubeLimit&&!input.slide
+  if(this.inTube&&ride&&!this.kick&&failing){
+   const caught=curl>.86&&this.tubeLimit-this.tubeSpeed>1.45&&d<4.52
+   this.missTube(caught)
+   if(caught)return
+  }
+  const ridingTube=inside&&w!==this.lostTube
+  const grabbing=ridingTube&&input.slide
+  const touching=ridingTube&&input.touch&&!grabbing
+  if(ridingTube){
    if(!this.inTube){
     this.insideTime=0;this.touchTime=0;this.held=0
+    this.tubeSide=Math.sign(sin(this.h));this.queuedMove=null;this.exitUntil=0
    }
    this.insideTime+=dt
-   this.held=input.touch&&this.hand>.68?this.held+dt:0
+   this.held=touching&&this.hand>.68?this.held+dt:0
    this.touchTime=Math.max(this.touchTime,this.held)
-  }else if(this.inTube&&ride&&this.insideTime>=1&&d>2.36&&(curl<=.68||d>=4.64)&&!this.kick){
+  }else if(this.inTube&&ride&&w!==this.lostTube&&this.insideTime>=1&&d>2.36&&(curl<=.68||d>=4.64)&&!this.kick){
    this.pendingExit={wave:w,at:this.t,touch:this.touchTime>=.4}
   }
   if(this.pendingExit){
    const exit=this.pendingExit
-   if(!ride||w!==exit.wave||inside||this.kick)this.pendingExit=null
+   if(!ride||w!==exit.wave||ridingTube||this.kick)this.pendingExit=null
    else if(this.t-exit.at>.43){
     if(w!==this.scoredTube){
      this.scoredTube=w;this.tubeExit=exit
      this.notice(exit.touch?'Tube réussi · Paroi touchée':'Tube réussi · Sortie debout',2.4)
      this.trickDone(exit.touch?'Tube · Main sur la paroi':'Tube',Math.round(600+450*this.insideTime+(exit.touch?400:0)),'tube')
+     this.exitUntil=this.t+3.4
+     if(this.queuedMove)this.celebrate(this.queuedMove)
     }
     this.pendingExit=null
    }
   }
-  this.inTube=inside
-  this.cover=follow(this.cover,ride?smooth(.14,.74,curl)*smooth(1.69,2.88,d)*(1-smooth(4.5,5.6,d))*smooth(.51,.89,lateral):0,8,dt)
-  this.hand=follow(this.hand,inside&&input.touch?1:0,13,dt)
+  if(!ridingTube&&!this.pendingExit)this.queuedMove=null
+  if(!ride||this.kick){this.exitUntil=0;this.celebration=null}
+  this.inTube=ridingTube
+  if(!ridingTube)this.tubeRisk=this.tubeLimit=0
+  this.cover=follow(this.cover,ride&&w!==this.lostTube?smooth(.14,.74,curl)*smooth(1.69,2.88,d)*(1-smooth(4.5,5.6,d))*smooth(.51,.89,lateral):0,8,dt)
+  this.hand=follow(this.hand,touching?1:0,13,dt)
+  this.tubeGrab=follow(this.tubeGrab,grabbing?1:0,12,dt)
+  if(grabbing)this.grabHeld=true
  }
- hint(){
+ hint(touch=false){
   if(this.state==='under')return 'ESPACE · ESPACE · ESPACE · Remonte avant de manquer d’air'
+  if(this.dive){
+   if(this.deep)return 'Canard profond · Garde le cap'
+   if(touch&&this.canExtend)return this.tapPending?'Appuie sur Encore !':'Touche deux fois le bouton Profond'
+   if(this.canExtend)return this.tapPending?'Espace encore une fois !':'Canard profond · Appuie encore deux fois sur Espace'
+   return ''
+  }
+  if(this.celebration)return ''
+  if(this.tubeWarning)return touch?'Tu ralentis · Maintiens Grab ou touche Pomper':'Tu perds de la vitesse · Maj pour tenir le rail ou Ctrl pour pomper'
+  if(this.inTube&&this.grabHeld&&this.tubeSpeed<this.tubeLimit)return touch?'Rail engagé · Touche Pomper pour accélérer':'Rail engagé · Garde Maj et relance avec Ctrl'
+  if(this.queuedMove)return 'À la sortie · '+this.queuedMove.name
+  if(this.canCelebrate&&!this.inTube)return 'Tube réussi · Choisis ta figure de sortie'
   if(this.aerial)return 'Q / D Rotation   S Backflip   Z Frontflip   Maj Grab'
   if(this.onLip)return 'Espace · Aérien en sortie de floater'
   if(this.atLip)return 'E  ·  '+this.surfMove+(this.canLaunch?'     Espace  ·  Aérien':'     Ctrl · Pomper')
@@ -725,16 +913,16 @@ export class Session{
   if(this.state==='recover')return this.autoPump?'Relance en cours':this.charge?'Relâche X pour rattraper la vague':'Ctrl · Pompe vite pour rattraper la vague !'
   if(this.autoPump)return 'Pompage · Flexion'
   if(this.charge)return this.pumpPower>.92?'Relâche X maintenant · Relance maximale':'X · Relâche pour accélérer'
-  if(this.inTube)return this.touchTime>=.4?'Paroi touchée · Ressors debout':this.hand>.18?'Garde la main sur la paroi':'Ctrl · Pomper     T maintenu · Toucher la paroi'
-  if(this.state==='surf'&&this.wave?.tube&&this.scoredTube!==this.wave&&this.t-this.start<3.6)return this.wave.left?'Q ou ← · Vire à gauche, puis relâche sous la lèvre':'Q / D · Longe la plage pour entrer sous la lèvre'
+  if(this.inTube&&touch)return this.grabHeld?'Rail engagé · Relâche Grab pour lâcher la planche':'Maintiens Grab pour tenir le rail ou Paroi pour effleurer l’eau'
+  if(this.inTube)return this.grabHeld?'Grab · Relâche Maj pour lâcher la planche':this.touchTime>=.4?'Paroi touchée · Ressors debout':this.hand>.18?'Garde la main sur la paroi':'Maj · Grab     T · Toucher la paroi     Ctrl · Pomper'
+  const towards=longSide(this.spot)<0?(touch?'←':'Q')+' · Longue gauche':(touch?'→':'D')+' · Longue droite'
+  if(this.state==='surf'&&this.wave?.tube&&this.scoredTube!==this.wave&&this.lostTube!==this.wave&&this.t-this.start<3.6)return towards+' · Relâche sous la lèvre'
   const {coming:w}=this.local()
-  if(this.state==='glide'&&this.wave?.tube)return this.wave.left?'Vague à tube · Espace puis Q ou ←':'Vague à tube  ·  Espace puis Q ou D'
+  if(this.state==='glide'&&this.wave?.tube)return (touch?'Debout':'Espace')+' · Tube     '+towards
   if(this.state==='glide'&&this.wave?.soup)return 'Vague de mousse  ·  Espace pour te lever'
   if(this.state==='surf'&&this.wave?.soup&&this.t-this.start<2.6)return 'Vague de mousse · Plus lente, elle s’essouffle vite'
-  if(this.state==='glide')return 'La vague te porte  ·  Espace pour te lever'
+  if(this.state==='glide')return (touch?'Debout':'Espace pour te lever')+'     '+towards
   if(this.until>this.t)return this.event
-  if(this.dive)return ''
-  if(this.swimming)return 'F  ·  Reprendre la planche'
   if(this.state==='surf'){
    if(this.t-this.start<4&&abs(cos(this.h))>.47)return 'Q / D  ·  Prends de l’angle pour longer la face'
    if(this.surfMove)return 'Espace · '+this.surfMove+'     Ctrl · Pomper'
@@ -743,6 +931,16 @@ export class Session{
    return 'Ctrl · Pomper     X · Relance manuelle'
   }
   if(this.locked)return ''
+  const flow=currentAt(this.spot,this.x,this.z),beyond=Math.round(this.z-lineup)
+  if(flow.channel>.55&&flow.vz>.5){
+   if(beyond>12)return beyond+' m derrière le pic · Rame en travers pour sortir du courant'
+   if(this.z>=lineup-6||flow.vz>paddleSpeed&&cos(this.h)>.15)return 'Courant vers le large · Rame en travers pour sortir du chenal'
+   if(this.z<flow.path.bend&&this.z<lineup-12&&abs(flow.vx)>.75)return 'Suis la courbe du courant pour éviter les vagues'
+   return flow.vz>paddleSpeed?'Courant fort · Quitte le chenal au niveau du pic':'Chenal · Le courant te porte au large'
+  }
+  if(beyond>50)return beyond+' m derrière le pic · Reviens vers la plage en dehors des chenaux'
+  if(w&&w.w.size>4&&w.d>0&&w.d<11&&w.broken>.27&&cos(this.h)<-.2)return touch?'Plus de 4 m · Plonger puis deux appuis rapides':'Plus de 4 m · Espace puis deux appuis rapides sur Espace'
+  if(this.swimming)return 'F  ·  Reprendre la planche'
   if(this.canRecover(w))return 'Rame encore ou tente Espace puis Ctrl'
   if(w?.w.tube&&w.d>=12&&w.d<29)return 'Vague à tube en approche · Attends au pic'
   if(w?.w.soft&&w.d>0&&w.d<13&&cos(this.h)>.1&&this.state==='paddle')return 'Vague molle  ·  Maj + Z pour sprinter et la prendre'
@@ -751,7 +949,7 @@ export class Session{
   if(w&&w.d>0&&w.d<8&&w.broken>.28&&cos(this.h)<-.2)return 'Espace  ·  Passer sous la mousse'
   if(w&&w.d<14&&w.d>1&&cos(this.h)>.48&&w.z<37+outside&&w.h>.72/this.board.grip)return 'Z  ·  Rame vers la plage'
   if(w&&w.d<15&&w.d>9&&cos(this.h)<.1&&w.z<37+outside&&w.h>.72/this.board.grip)return 'Z  ·  Passer la barre     R  ·  Prendre cette vague'
-  if(abs(this.x)>50)return this.x>0?'Le pic est à l’ouest · Reviens vers les bungalows':'Le pic est à l’est · Reviens vers les bungalows'
+  if(abs(this.x)>50)return 'G · Repère le pic et les chenaux sur la carte'
   if(this.z>35+outside)return 'Rejoins la zone de déferlement vers la plage'
   if(this.t<8&&cos(this.h)<0)return 'Z  ·  Rame au large     Q / D  ·  Tourne'
   return ''

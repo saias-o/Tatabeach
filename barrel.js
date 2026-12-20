@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {uniforms} from './ocean.js'
-import {outside} from './session.js'
-const O=outside.toFixed(2)
+import {outside,lineup} from './session.js'
+const O=outside.toFixed(2),L=lineup.toFixed(2)
 
 // Matched to curlAt in session.js. The lower face remains the navigable heightfield.
 export const shape=`
@@ -9,10 +9,12 @@ uniform float hollow[9],widths[9],mundaka;
 float curl(float x,vec4 w,vec3 profileAt){
  float z=profileAt.x;
  float c=smoothstep(-34.,-24.,z)*(1.-smoothstep(8.+${O},19.+${O},z))*smoothstep(.46,.86,profileAt.y);
+ vec4 path=x<w.y?paths[0]:paths[1];
+ if(mundaka<.5||x<w.y)c*=smoothstep(13.,clamp(bankEdge(path,w.y,z),14.,36.),bankEdge(path,x,z));
  if(mundaka>.5){
-  float along=w.y-x,launch=w.y-4.5+4.12*max(0.,16.-w.x);
-  float front=min(launch,clamp(14.+(21.-w.x)*1.71,10.,72.));
-  float tail=max(-9.,(14.-w.x)*1.34);
+  float along=w.y-x,launch=w.y-4.5+4.12*max(0.,${L}+2.-w.x);
+  float front=min(launch,clamp(14.+(${L}+7.-w.x)*1.71,10.,72.));
+  float tail=max(-9.,(${L}-w.x)*1.34);
   return c*smoothstep(tail-6.,tail+1.,along)*(1.-smoothstep(front-6.,front+4.,along));
  }
  float span=clamp(20.+(9.+${O}-z)*1.75,17.,72.);
@@ -105,7 +107,7 @@ export function buildBarrel(scene,functions){
    uniform sampler2D tex;
    uniform float time;
    uniform vec3 sun,player;
-   uniform float pipeline,mundaka;
+   uniform float pipeline,mundaka,crestFoam;
    varying vec3 waterPoint;
    varying vec4 layer;
    ${skin}
@@ -126,7 +128,7 @@ export function buildBarrel(scene,functions){
     wash+=ends*smoothstep(.25,.75,t+.35*(a.g-.5)+.25*(e.a-.5))*1.4;
     float lit=.62+.38*clamp(dot(n,sun)+.3,0.,1.);
     vec3 froth=mix(vec3(.55,.73,.79),vec3(.985,.995,1.),lit)*(.88+.16*b.a);
-    col=mix(col,froth,clamp(wash,0.,1.));
+    col=mix(col,froth,clamp(wash,0.,1.)*mix(crestFoam,1.,smoothstep(.66,.97,t)));
     col=mix(col,vec3(.72,.877,.96),.67*smoothstep(26.,110.,dist));
     float opacity=smoothstep(.01,.29,c)*(1.-smoothstep(.91,1.,layer.w)*(1.-smoothstep(.66,.93,c)));
     // Frayed foot instead of a clean cut where the lip meets the water.

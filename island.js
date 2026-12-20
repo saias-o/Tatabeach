@@ -16,6 +16,7 @@ import {palm,batch} from './coast.js'
 import {uniforms} from './ocean.js'
 import {smooth,clamp,beachCurve,beachGrade} from './session.js'
 import {shoreUniforms} from './swash.js'
+import {beachSign} from './spot-map.js'
 const V=T.Vector3,C=T.Color,{sin,cos,abs,PI}=Math
 export const huts=[{x:-15,id:'home',name:'Ma cabane',paint:0x228787},{x:0,id:'coach',name:'Coach',paint:0xde5e32},{x:15,id:'shop',name:'Atelier',paint:0x27618a}]
 const camp=huts.map(h=>({...h,x:h.x-47}))
@@ -509,7 +510,9 @@ export function makeIsland(spot,renderer){
   const frustum=stoneLod(camera)
   terrain(camera,frustum);grass(camera,frustum);marks?.update(camera,frustum)
  }
- return {root,locals,shadow,walls,wash:marks?.wash,solid:marks?.solid,triangles:marks?.triangles,updateStones}
+ const chart=beachSign(spot,height,marks?.solid)
+ root.add(chart.root);walls.push(chart.wall)
+ return {root,locals,shadow,walls,sign:chart,wash:marks?.wash,solid:marks?.solid,triangles:marks?.triangles,updateStones}
 }
 export function floorHeight(x,z,spot=3){
  const hut=campAt(spot).find(h=>abs(h.x-x)<2.95&&abs(z-campZ(spot))<2.8)

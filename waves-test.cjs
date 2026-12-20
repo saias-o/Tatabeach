@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict')
 const code=require('node:fs').readFileSync('session.js','utf8').replaceAll('export ','')
-const {Session,section,curlAt,lineup,swashAt,beachCurve,beachGrade}=require('node:vm').runInNewContext(code+'\n;({Session,section,curlAt,lineup,swashAt,beachCurve,beachGrade})')
+const {Session,section,curlAt,lineup,waveSpeed,swashAt,beachCurve,beachGrade}=require('node:vm').runInNewContext(code+'\n;({Session,section,curlAt,lineup,waveSpeed,swashAt,beachCurve,beachGrade})')
+const opening=lineup+13.5
 const samples={normal:new Map(),tube:new Map(),soup:new Map()}
 const session=new Session(71,undefined,4)
 for(let set=0;set<1500;set++){
@@ -12,14 +13,14 @@ for(let set=0;set<1500;set++){
   assert(Math.abs(peak.h-w.size)<1e-6)
   if(!w.soft)samples[type].set(w.size,w)
  }
- session.waves=[];session.fill(27.5)
+ session.waves=[];session.fill(opening)
 }
 const tick=(s,steer=0,drive=0)=>s.step(1/90,{steer,drive,slide:0,brake:0})
 for(const [type,heights] of Object.entries(samples)){
  assert.equal(heights.size,81,type)
  for(const h of [1,2.5,5,7.5,9]){
   const s=new Session(321,undefined,4)
-  const w=s.waves[0]={...heights.get(h),center:0,z:27.5}
+  const w=s.waves[0]={...heights.get(h),center:0,z:opening}
   assert.equal(curlAt(w,0),w.tube?1:0)
   s.act('KeyR')
   for(let i=0;i<800&&s.state!=='glide';i++)tick(s,0,1)
@@ -67,7 +68,7 @@ for(const spot of [0,3,5,6,7,8]){
    }
    if(spot===5)assert(w.size>=2&&w.size<6.05)
   }
-  s.waves=[];s.fill(27.5)
+  s.waves=[];s.fill(opening)
  }
  const complete=[...groups.values()].slice(0,-1)
  const tubeRate=complete.filter(set=>set[1].tube).length/complete.length
@@ -85,19 +86,19 @@ for(const spot of [0,3,5,6,7,8]){
  }
  if(spot===5){
   assert(tubeRate>.74&&tubeRate<.92)
-  assert(complete.some(set=>set.some(w=>w.soup)))
  }
+ if(spot===3||spot===5)assert(complete.every(set=>set.every(w=>!w.soup)))
  console.log(['Quiberon','','','Tahiti','','Pipeline','Cocoa Beach','Cape Hatteras','Mundaka'][spot],complete.length,'sets checked')
 }
 
 // On the moving left, the opening travels towards Laida and shuts behind us.
 for(const dir of [-1,1]){
  const s=new Session(71,undefined,8),w=s.waves[0]
- assert.equal(curlAt({...w,z:18},0),0)
- assert.equal(curlAt({...w,z:12},0),1)
- assert.equal(curlAt({...w,z:14},-48),0)
- assert.equal(curlAt({...w,z:-11},0),0)
- assert.equal(curlAt({...w,z:-11},-48),1)
+ assert.equal(curlAt({...w,z:lineup+4},0),0)
+ assert.equal(curlAt({...w,z:lineup-2},0),1)
+ assert.equal(curlAt({...w,z:lineup},-48),0)
+ assert.equal(curlAt({...w,z:lineup-25},0),0)
+ assert.equal(curlAt({...w,z:lineup-25},-48),1)
  s.act('KeyR')
  for(let i=0;i<800&&s.state!=='glide';i++)tick(s,0,1)
  assert.equal(s.state,'glide')
@@ -119,7 +120,8 @@ for(let spot=0;spot<9;spot++){
   assert(b.every(Number.isFinite)&&b[1]>=b[0])
   return {h:margin(),line:b}
  }
- const before=sample(18.9),surge=sample(20.64),after=sample(25.95)
+ const landfall=(opening+44)/waveSpeed
+ const before=sample(landfall-2.35),surge=sample(landfall+1.05),after=sample(landfall+4.9)
  assert(surge.h>0&&surge.h>before.h&&after.h<surge.h,spot+' shore crossing')
  assert(surge.line[3]>.3&&after.line[1]>after.line[0],spot+' foam and wet sand')
  const next=new Session(123,undefined,spot)
