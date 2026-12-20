@@ -2,6 +2,7 @@ import * as T from 'three'
 import {spots,regions} from './career.js'
 import {localPerson} from './actors.js'
 import {makeDeck} from './rider.js'
+import {sun} from './ocean.js'
 
 // Main menu, staged on a real beach of the game. Tane, the coach, is the
 // cursor: he waddles along the sand to the selected sign or board.
@@ -28,14 +29,15 @@ const lines={
  full:['Plus grand ! Comme moi.'],
  rider:['Kaï ou Naïa, je les coache tous les deux.'],
  keys:['Lis bien, il y aura une interro.'],
+ erase:['Effacer la partie ? Réfléchis bien.','Attention, ce panneau-là ne pardonne pas.'],
  poke:['Hé ! C’est pas un trampoline !','Ça chatouille !','Doucement, c’est du muscle… caché.','Encore une fois et tu rames deux heures.','Arrête, je vais renverser mon café.'],
  tired:['Pfiou… pause.','Doucement ! J’ai pas fait l’échauffement !','Je marche, je marche… je suis pas un dauphin.'],
  back:['Te revoilà ! J’ai gardé ta place.','Alors, cette session ?','Bien ramé ! Enfin, j’ai pas tout vu.'],
- hello:['Salut ! Moi c’est Tane, ton coach.'],
+ hello:['Salut ! Moi, je suis coach.'],
  dance:['Ça, c’est ma danse de la victoire.'],
  spin:['Oula… la tête qui tourne.'],
  stretch:['Échauffement… terminé.'],
- drum:['Ça, c’est quinze ans de surf. Enfin, de buvette.'],
+ drum:['Ça, c’est 15 ans de surf, les amis !'],
  wave:['Coucou la plage !']
 }
 const pick=(list,last)=>{
@@ -61,9 +63,39 @@ const icons={
  sound:'M11 4 5 9H2v6h3l6 5ZM15 8q4 4 0 8m3-11q7 7 0 14',
  full:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',
  rider:'m8 3-6 3.5L4 12l3-1.6V21h10V10.4l3 1.6 2-5.5L16 3C15 7 9 7 8 3Z',
- keys:'M7 6H17Q21 6 22 15T16 17L15 16H9L8 17Q1 24 2 15T7 6ZM5 11h5M7.5 8.5v5m8-1h.1m2.5-2.5h.1'
+ keys:'M7 6H17Q21 6 22 15T16 17L15 16H9L8 17Q1 24 2 15T7 6ZM5 11h5M7.5 8.5v5m8-1h.1m2.5-2.5h.1',
+ erase:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6m4-6v6',
+ credits:'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7Z',
+ leave:'M15 5l-7 7 7 7'
 }
 let epoch=0
+// The sand has no shadow map: each prop lays its own outline on the ground,
+// pushed away from the sun. Very low suns are capped so the shadows stay readable.
+const shadowMat=new T.MeshBasicMaterial({color:0x0d1f29,transparent:true,opacity:.34,depthWrite:false,side:T.DoubleSide})
+function caster(parent,shapes){
+ const tris=shapes.reduce((n,[,pts])=>n+pts.length-2,0)
+ const pos=new Float32Array(tris*9),geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.BufferAttribute(pos,3))
+ const mesh=new T.Mesh(geo,shadowMat);mesh.frustumCulled=false;mesh.renderOrder=1
+ parent.add(mesh)
+ const v=new T.Vector3(),flat=[],inv=new T.Matrix4()
+ return ground=>{
+  const len=Math.hypot(sun.x,sun.z)||1,reach=Math.min(Math.sqrt(1-sun.y*sun.y)/Math.max(sun.y,.05),1.7)
+  const dx=-sun.x/len*reach,dz=-sun.z/len*reach
+  inv.copy(mesh.parent.matrixWorld).invert()
+  let o=0
+  for(const [obj,pts] of shapes){
+   flat.length=0
+   for(const p of pts){
+    obj.localToWorld(v.set(p[0],p[1],p[2]))
+    const h=Math.max(0,v.y-ground)
+    flat.push(v.set(v.x+dx*h,ground+.035,v.z+dz*h).applyMatrix4(inv).toArray())
+   }
+   for(let i=1;i<flat.length-1;i++)for(const q of [flat[0],flat[i],flat[i+1]]){pos[o++]=q[0];pos[o++]=q[1];pos[o++]=q[2]}
+  }
+  geo.attributes.position.needsUpdate=true
+ }
+}
 function paintSign(ctx,it,on){
  const w=ctx.canvas.width,h=ctx.canvas.height
  const wood=ctx.createLinearGradient(0,0,0,h)
@@ -78,14 +110,13 @@ function paintSign(ctx,it,on){
  ctx.beginPath();ctx.arc(108,h/2,62,0,7);ctx.fill();ctx.stroke()
  ctx.save();ctx.translate(108-44,h/2-44);ctx.scale(3.7,3.7)
  ctx.strokeStyle='#0b2a3a';ctx.lineWidth=2.1;ctx.lineCap=ctx.lineJoin='round';ctx.stroke(new Path2D(icons[it.id]));ctx.restore()
+ // The title alone, as large as the plank allows.
  const label=it.label().toUpperCase()
- ctx.font='italic 900 96px display,Impact,sans-serif';ctx.textBaseline='alphabetic'
- const size=Math.min(96,96*(w-215)/ctx.measureText(label).width)
+ ctx.font='italic 900 132px display,Impact,sans-serif';ctx.textBaseline='middle'
+ const size=Math.min(132,132*(w-212)/ctx.measureText(label).width)
  ctx.font=`italic 900 ${size}px display,Impact,sans-serif`
- ctx.lineJoin='round';ctx.lineWidth=13;ctx.strokeStyle='#4a2a16';ctx.strokeText(label,190,h/2+18)
- ctx.fillStyle=on?'#ffe14a':'#fff4e0';ctx.fillText(label,190,h/2+18)
- ctx.font='800 28px ui,sans-serif';ctx.fillStyle='#ffe6c2'
- ctx.fillText(it.sub().toUpperCase(),192,h/2+64)
+ ctx.lineJoin='round';ctx.lineWidth=15;ctx.strokeStyle='#4a2a16';ctx.strokeText(label,186,h/2+6)
+ ctx.fillStyle=on?'#ffe14a':'#fff4e0';ctx.fillText(label,186,h/2+6)
 }
 function makeSign(it){
  const canvas=document.createElement('canvas');canvas.width=640;canvas.height=250
@@ -98,8 +129,10 @@ function makeSign(it){
  const plank=new T.Mesh(new T.BoxGeometry(1.6,.625,.07),[wood,wood,wood,wood,face,wood]);plank.castShadow=true
  swing.position.y=2.12;swing.add(plank);g.add(post,swing)
  let drawn=''
- const draw=on=>{const key=epoch+on+it.label()+it.sub();if(key!==drawn){drawn=key;paintSign(ctx,it,on);tex.needsUpdate=true}}
- return {g,swing,draw,top:2.45,base:1.78,width:.82,lift:0}
+ const draw=on=>{const key=epoch+on+it.label();if(key!==drawn){drawn=key;paintSign(ctx,it,on);tex.needsUpdate=true}}
+// The post stops under the plank so the two shadows never overlap.
+ const shade=caster(g,[[g,[[-.055,0,-.08],[.055,0,-.08],[.055,1.8,-.08],[-.055,1.8,-.08]]],[swing,[[-.8,-.3125,0],[.8,-.3125,0],[.8,.3125,0],[-.8,.3125,0]]]])
+ return {g,swing,draw,shade,top:2.45,base:1.78,width:.82,lift:0}
 }
 function makeBoard(i){
  const g=new T.Group(),swing=new T.Group()
@@ -126,11 +159,12 @@ function makeBoard(i){
   ctx.lineJoin='round';ctx.lineWidth=12;ctx.strokeStyle='#0b2a3a';ctx.strokeText(name,0,4)
   ctx.fillStyle=on?'#ffe14a':'#ffffff';ctx.fillText(name,0,4);ctx.restore();tex.needsUpdate=true
  }
- return {g,swing,draw,top:1.95,base:.1,width:.3,lift:.18}
+ const shade=caster(g,[[swing,Array.from({length:14},(_,k)=>{const a=k/14*Math.PI*2;return [.27*Math.cos(a),1.02+.9*Math.sin(a),0]})]])
+ return {g,swing,draw,shade,top:1.95,base:.1,width:.3,lift:.18}
 }
 
 // ---------- Tane's procedural body language over his idle loop ----------
-function body(coach){
+export function body(coach){
  const {root,bones}=coach
  root.rotation.order='YXZ'
  root.updateMatrixWorld(true)
@@ -169,9 +203,15 @@ const gags={
   p.arm[0]=[.15*w,.45*w,(1.2+.45*Math.max(0,a))*w,0];p.arm[1]=[.15*w,.45*w,(1.2+.45*Math.max(0,-a))*w,0];if(w>.5&&Math.abs(a)>.98)p.kick=.35}},
  ok:{dur:1,pose:(u,p)=>{const w=env(u,0,1,.15);p.arm[1]=[.9*w,.9*w,1.4*w,0];p.nod=.2*Math.sin(u*12)*w}}
 }
+// Credits are plain text over everything, opened from both settings screens.
+export function showCredits(on){
+ const el=$('creditsText')
+ el.hidden=!on
+ if(on){el.querySelector('pre').scrollTop=0;el.onclick=()=>showCredits(false)}
+}
 const idleGags=['dance','spin','stretch','drum','wave','jump']
 
-export function homeMenu({scene,camera,floor,onSpot}){
+export function homeMenu({scene,camera,floor,onSpot,onErase}){
  const hero=$('hero'),bubble=$('bubble'),hit=$('coach'),select=$('destination'),row=$('items'),fx=$('fx')
  document.querySelectorAll('#logo b').forEach((b,i)=>b.style.setProperty('--d',i))
  const stage=new T.Group();stage.visible=false;scene.add(stage)
@@ -181,7 +221,7 @@ export function homeMenu({scene,camera,floor,onSpot}){
  const shadow=new T.Mesh(new T.CircleGeometry(.5,24),new T.MeshBasicMaterial({color:0x10202a,transparent:true,opacity:.3,depthWrite:false}))
  shadow.rotation.x=-Math.PI/2;stage.add(shadow)
 
- let screen='main',items=[],sel=0,lastSay='',sayUntil=0,sayStart=-9,pending=null,busy=false,later=null,greet=false
+ let screen='main',items=[],sel=0,lastSay='',sayUntil=0,sayStart=-9,pending=null,busy=false,later=null,greet=false,armed=false
  let u=-4,vu=0,phase=0,walk=0,t=0,stamina=1,tired=false,facing=0,jig=0,jigV=0,lift=0
  let action=null,idle=0,nextGag=6,lastGag='',wasHidden=true,pokes=0,mouse=null,spot=-1,spotAt=0,cam=null
  const O=new T.Vector3(),f=new T.Vector3(0,0,1),r=new T.Vector3(-1,0,0),tmp=new T.Vector3()
@@ -195,13 +235,17 @@ export function homeMenu({scene,camera,floor,onSpot}){
   ],
   spots:()=>spots.map((name,i)=>({id:'spot',spot:i,label:()=>name})),
   settings:()=>[
-   {id:'sound',paint:'#14b8a6',label:()=>'Son',sub:()=>soundOn()?'Activé':'Coupé'},
-   ...($('full').hidden?[]:[{id:'full',paint:'#f3d9a4',label:()=>'Plein écran',sub:()=>document.fullscreenElement?'Activé':'Désactivé'}]),
+   {id:'sound',paint:'#14b8a6',label:()=>soundOn()?'Son activé':'Son coupé',sub:()=>''},
+   ...($('full').hidden?[]:[{id:'full',paint:'#f3d9a4',label:()=>document.fullscreenElement?'Fenêtré':'Plein écran',sub:()=>''}]),
    {id:'rider',paint:'#ff632d',label:()=>'Surfeur',sub:()=>$('name').textContent},
-   {id:'keys',paint:'#7fb8ff',label:()=>'Commandes',sub:()=>'Clavier et tactile'}
+   {id:'keys',paint:'#7fb8ff',label:()=>'Commandes',sub:()=>'Clavier et tactile'},
+   // Two presses: the first arms it, moving away disarms it.
+   {id:'erase',paint:'#e8552c',label:()=>armed?'Confirmer':'Effacer la partie',sub:()=>armed?'Le voyage sera perdu':started()?'Argent, spots, carnet':'Aucune partie'},
+   {id:'credits',paint:'#ffd23a',label:()=>'Crédits',sub:()=>'Tatabeach · 2026'},
+   {id:'leave',paint:'#fff4e0',label:()=>'Retour',sub:()=>'Échap'}
   ]
  }
- const props={},spacing={main:2,spots:.8,settings:1.85}
+ const props={},spacing={main:2,spots:.8,settings:1.75}
  function say(text,hold=0){
   if(!text)return
   lastSay=text;bubble.textContent=text
@@ -212,8 +256,10 @@ export function homeMenu({scene,camera,floor,onSpot}){
  // Wait until the selection settles so a sweeping mouse does not spam the bubble.
  const queue=text=>later={text,at:t+.32}
  function act(name){action={name,u:0};idle=0}
+ const caption=it=>it.label()+(it.sub?' · '+it.sub():'')
+ function disarm(){if(armed){armed=false;items.forEach(it=>it.el.textContent=caption(it))}}
  function render(name,index){
-  screen=name;hero.dataset.screen=name
+  armed=false;screen=name;hero.dataset.screen=name
   items=screens[name]()
   for(const list of Object.values(props))list.forEach(p=>p.g.visible=false)
   if(!props[name])props[name]=items.map((it,i)=>{const p=name==='spots'?makeBoard(i):makeSign(it);stage.add(p.g);return p})
@@ -223,7 +269,7 @@ export function homeMenu({scene,camera,floor,onSpot}){
   })
   row.replaceChildren(...items.map((it,i)=>{
    const b=document.createElement('button')
-   b.textContent=it.label()+(it.sub?' · '+it.sub():'')
+   b.textContent=caption(it)
    b.onpointerenter=e=>{if(e.pointerType==='mouse'&&moved(e))choose(i)}
    b.onclick=e=>{
     // A first tap on a touch screen only walks the coach over.
@@ -249,7 +295,7 @@ export function homeMenu({scene,camera,floor,onSpot}){
  }
  function choose(i,quiet){
   if(busy||i===sel&&!quiet)return
-  sel=clamp(i,0,items.length-1);highlight()
+  sel=clamp(i,0,items.length-1);disarm();highlight()
   const it=items[sel]
   if(screen==='spots'){
    if(+select.value!==it.spot){select.value=it.spot;select.dispatchEvent(new Event('change'))}
@@ -267,7 +313,14 @@ export function homeMenu({scene,camera,floor,onSpot}){
    sound:()=>{$('sound').click();act(soundOn()?'dance':'stretch');say(soundOn()?'Ah, le bruit des vagues…':'Silence. Parfait pour ma sieste.')},
    full:()=>{$('full').click();act('jump');sayFrom('full')},
    rider:()=>$('squad').click(),
-   keys:()=>$('help').click()
+   keys:()=>$('help').click(),
+   erase:()=>{
+    if(!started()){act('ok');say('Rien à effacer, ton carnet est tout neuf.');return}
+    if(!armed){armed=true;it.el.textContent=caption(it);act('poke');say('Sûr ? Tout ton voyage part à la mer. Valide encore pour confirmer.',1);return}
+    armed=false;busy=true;act('whistle');say('Et hop, page blanche !');setTimeout(onErase,1100)
+   },
+   credits:()=>showCredits(true),
+   leave:()=>back()
   })[it.id]()
  }
  function back(){
@@ -295,7 +348,7 @@ export function homeMenu({scene,camera,floor,onSpot}){
  let pointer=[0,0]
  window.addEventListener('pointermove',e=>{pointer=[e.clientX,e.clientY];if(mouse&&e.pointerType==='mouse')moved(e)},true)
  window.addEventListener('pointerdown',e=>pointer=[e.clientX,e.clientY],true)
- const usable=()=>!hero.hidden&&$('panel').hidden&&$('story').hidden&&$('closet').hidden
+ const usable=()=>!hero.hidden&&$('panel').hidden&&$('story').hidden&&$('closet').hidden&&$('creditsText').hidden
  window.addEventListener('keydown',e=>{
   if(!usable()||e.target===select||e.altKey||e.ctrlKey||e.metaKey||performance.now()-shown<80)return
   const k=e.code
@@ -308,7 +361,7 @@ export function homeMenu({scene,camera,floor,onSpot}){
  // The key that closes another screen must not also act on the menu.
  let shown=0
  new MutationObserver(()=>{if(hero.hidden){wasHidden=true;bubble.hidden=fx.hidden=true;action=null;stage.visible=false}else shown=performance.now()}).observe(hero,{attributes:true,attributeFilter:['hidden']})
- for(const id of ['panel','closet','story'])new MutationObserver(()=>{if($(id).hidden)shown=performance.now()}).observe($(id),{attributes:true,attributeFilter:['hidden']})
+ for(const id of ['panel','closet','story','creditsText'])new MutationObserver(()=>{if($(id).hidden)shown=performance.now()}).observe($(id),{attributes:true,attributeFilter:['hidden']})
  document.fonts?.ready.then(()=>epoch++)
  render('main',0)
 
@@ -343,9 +396,11 @@ export function homeMenu({scene,camera,floor,onSpot}){
 
   // Camera: the row fills the lower left of a wide screen, the width of a tall one.
   const tv=Math.tan(T.MathUtils.degToRad(camera.fov/2)),th=tv*camera.aspect,portrait=camera.aspect<1
-  const width=items.at(-1).u-items[0].u+(screen==='spots'?1.4:2.2)
-  const D=Math.max(4.2,width/((portrait?1.8:.88)*th))
-  const want={D,center:(items.at(-1).u+items[0].u)/2+(portrait?0:.36)*D*th,h:(portrait?.6:.72)*D*tv}
+  // Settings have no card on the right: its long row is centred and framed closer.
+  const wide=screen==='settings'&&!portrait
+  const width=items.at(-1).u-items[0].u+(screen==='spots'?1.4:wide?1.7:2.2)
+  const D=Math.max(4.2,width/((portrait?1.8:wide?1.72:.88)*th))
+  const want={D,center:(items.at(-1).u+items[0].u)/2+(portrait||wide?0:.36)*D*th,h:(portrait?.6:wide?.5:.72)*D*tv}
   if(!cam)cam={...want}
   for(const k in want)cam[k]=mix(cam[k],want[k],1-Math.exp(-dt*3.5))
   camera.position.copy(O).addScaledVector(r,cam.center).addScaledVector(f,-cam.D);camera.position.y=O.y+cam.h
@@ -419,6 +474,7 @@ export function homeMenu({scene,camera,floor,onSpot}){
    it.wobble*=Math.exp(-dt*2.2)
    const b=at(it.u,0,it.rise)
    pr.g.position.copy(b);pr.g.rotation.y=Math.atan2(-f.x,-f.z)
+   pr.g.updateMatrixWorld(true);pr.shade(b.y-it.rise)
    pr.swing.rotation.z=Math.sin(t*9)*.1*it.wobble+(on?Math.sin(t*1.8)*.015:0)
    pr.swing.position.y+=((on?pr.lift:0)+(pr.lift?0:2.12)-pr.swing.position.y)*Math.min(1,dt*10)
    const s=mix(pr.swing.scale.x,on?1.07:1,1-Math.exp(-dt*10));pr.swing.scale.setScalar(s)

@@ -12,7 +12,8 @@ import {makeSurfer} from './rider.js'
 import {reflections,droplets} from './finish.js'
 import {coast} from './coast.js'
 import {spray} from './spray.js'
-import {homeMenu,homeSpot} from './menu.js'
+import {homeMenu,homeSpot,showCredits} from './menu.js'
+import {pauseMenu} from './pause.js'
 const $=s=>document.getElementById(s)
 const destinations=$('destination')
 spots.forEach((v,i)=>destinations.add(new Option(v,i)))
@@ -400,7 +401,8 @@ function ui(state){
  visible('brand',state==='closet'||state==='menu'||state==='help')
  visible('closet',state==='closet');visible('pause',active())
  visible('hud',active()&&helpOn);visible('touch',active())
- visible('panel',state==='help'||state==='pause')
+ visible('panel',state==='help');visible('pauseMenu',state==='pause')
+ document.body.classList.toggle('paused',state==='pause')
  document.activeElement?.blur()
 }
 function sound(on){
@@ -415,8 +417,8 @@ $('full').onclick=async()=>{
 }
 if(!document.fullscreenEnabled)visible('full',false)
 function panel(state){
- ui(state);$('title').textContent=state==='pause'?'PAUSE':'EN MER'
- $('copy').innerHTML=guide;$('go').textContent=state==='pause'?'Reprendre':'Surfer'
+ ui(state);$('title').textContent='EN MER'
+ $('copy').innerHTML=guide;$('go').textContent='Surfer'
  $('panel').querySelector('.card').scrollTop=0
 }
 // The wave behind the rider stays for the character choice.
@@ -519,15 +521,34 @@ function start(){
  sound(soundChoice!==false)
 }
 function pause(){
- if(active()){panel('pause');audio.pause(true)}
+ if(active()){
+  ui('pause');audio.pause(true)
+  const spot=campaign?career.spot:s.spot
+  paused.open({walking,campaign,best:s.best,place:spots[spot]+' · '+(campaign?'Aventure':walking?'Plage':'Surf libre')})
+ }
  else if(mode==='pause'){ui('ride');audio.pause(false)}
 }
+const paused=pauseMenu({
+ resume:pause,
+ shore:()=>{pause();goAshore()},
+ quit:menu,
+ sound:{on:()=>audio.on,toggle:()=>{$('sound').click();audio.pause(true)}},
+ full:{available:()=>!$('full').hidden,on:()=>!!document.fullscreenElement,toggle:()=>$('full').click()},
+ credits:()=>showCredits(true)
+})
+// In fullscreen the browser keeps Escape to leave it, so the game never hears
+// the key that should resume. Keyboard Lock hands a short press back to the page;
+// holding Escape still leaves fullscreen.
+document.addEventListener('fullscreenchange',()=>{
+ const kb=navigator.keyboard
+ try{if(document.fullscreenElement)kb?.lock?.(['Escape'])?.catch?.(()=>{});else kb?.unlock?.()}catch{}
+})
 $('squad').onclick=()=>{saved=chosen;changeView(0);waveScene();ui('closet')}
 $('next').onclick=$('prev').onclick=()=>chooseRider(1-chosen)
 $('choose').onclick=()=>{try{localStorage.setItem('Tatabeach.rider',String(chosen))}catch{}menu()}
 $('cancel').onclick=()=>{chooseRider(saved);menu()}
 $('play').onclick=start;$('pause').onclick=pause;$('back').onclick=menu
-$('go').onclick=()=>mode==='pause'?pause():start()
+$('go').onclick=start
 $('help').onclick=()=>panel('help')
 const press=k=>{
  if(!active())return
@@ -546,6 +567,12 @@ const press=k=>{
 }
 window.addEventListener('keydown',e=>{
  if(e.target===destinations)return
+ if(!$('creditsText').hidden){
+  // The key that closes the credits must not also act on the menu below.
+  e.stopImmediatePropagation()
+  if(!e.repeat&&['Escape','Backspace','Enter','Space'].includes(e.code)){e.preventDefault();showCredits(false)}
+  return
+ }
  const k=e.key.toLowerCase()==='m'?'KeyM':e.code
  if(mode==='story'){
   if(!e.repeat&&(k==='Escape'||k==='KeyM'))book.close()
@@ -557,7 +584,9 @@ window.addEventListener('keydown',e=>{
   if(k==='Enter'&&document.activeElement?.tagName!=='BUTTON')$('choose').click()
   return
  }
+ if(mode==='pause'&&k==='Escape'&&!e.repeat&&paused.back())return
  if(k==='Escape'||k==='KeyP'){if(!e.repeat&&performance.now()-lockPausedAt>400){if(mode==='help')menu();else pause()}return}
+ if(mode==='pause'){paused.key(e,k);return}
  if(!active())return
  if(['Space','ArrowLeft','ArrowUp','ArrowDown','ArrowRight','ControlLeft','ControlRight'].includes(k)||
     (!walking&&e.ctrlKey&&['KeyQ','KeyA','KeyZ','KeyW','KeyD','KeyS','KeyX','KeyE','KeyT','KeyB'].includes(k)))e.preventDefault()
@@ -881,11 +910,14 @@ function sessionFrame(dt){
  if(resolution>.73||reflectionIndex++%2===0)mirror()
  renderer.render(scene,camera)
 }
-const home=homeMenu({scene,camera,floor:(x,z)=>floorHeight(x,z,menuSpot),onSpot:i=>menuBeach(i)})
+const home=homeMenu({scene,camera,floor:(x,z)=>floorHeight(x,z,menuSpot),onSpot:i=>menuBeach(i),
+ // Only the voyage is erased: the chosen surfer stays. A reload rebuilds every screen from scratch.
+ onErase:()=>{try{storage?.removeItem(career.key)}catch{}location.reload()}})
 menuBeach(homeSpot)
 let prev=0,frames=0,elapsed=0
 function frame(now){
  const dt=Math.min(.14,(now-prev)*.001);prev=now
+ if(mode==='pause')paused.frame(dt)
  if(mode!=='pause'&&mode!=='story'){
   if(active()){if(walking)landFrame(dt);else sessionFrame(dt)}
   else if(mode!=='closet')menuFrame(dt)
