@@ -17,33 +17,54 @@ Les bibliothèques, polices, textures, modèles et données de mouvement de tier
 Choisir **Aventure** pour lire le prologue. **Continuer** reprend sur la plage du dernier spot visité. Le jeu sauvegarde dans le stockage local du navigateur. Les deux personnages partagent le même carnet. Conserver le même navigateur, le même profil et le même chemin de fichier pour retrouver la progression. La navigation privée ou la suppression des données du navigateur peuvent effacer la sauvegarde.
 
 - Marcher avec **ZQSD**, **WASD** ou les flèches. Maintenir **Maj** pour courir. Bouger la souris pour orienter la caméra, sans cliquer. Elle se replace derrière toi quand tu avances. **R** fait demi-tour.
-- Appuyer sur **E** devant la cabane orange pour accepter une mission de Tane. Après avoir réalisé l’objectif, revenir voir le coach pour encaisser la prime et prendre la mission suivante. À Lacanau, les cabanes se trouvent à gauche du poste de secours quand on regarde la ville depuis la plage. À La Torche, traverse la grande plage jusqu’aux dunes. Le blockhaus à demi enfoui se trouve à gauche des cabanes, du côté de la pointe.
-- Avancer dans l’eau pour commencer à ramer. Au bord de l’eau, **E** permet de rejoindre directement le pic. Revenir vers le sable en ramant ou à la nage. **B** ramène directement sur la plage.
-- Face aux cabanes depuis la mer, Mila vend des planches à droite. À gauche, la cabane du joueur permet de retrouver les planches achetées. Une nouvelle planche est équipée dès son achat.
-- Le carnet **M** affiche le suivi des missions et les neuf spots. À pied, les billets débloquent les destinations dans l’ordre. Le premier spot est Quiberon. Un billet reste valable lors des trajets suivants.
+- À chaque nouveau spot, appuie sur **E** devant la cabane orange de Tane pour accepter la première mission. À La Torche, traverse la plage jusqu’aux dunes. À Lacanau, cherche les cabanes à gauche du poste de secours quand tu regardes la ville depuis la plage.
+- Avance dans l’eau pour commencer à ramer. Au bord de l’eau, **E** permet de rejoindre directement le pic. Pour les missions de courant, pars du sable à la rame. **G** ouvre la carte des chenaux. **B** te ramène sur la plage.
+- Ouvre le carnet avec **M** ou en touchant l’objectif. Tu peux y encaisser ta prime et lancer la mission suivante depuis le sable. En mer, « Rentrer et encaisser » termine la session et te ramène sur la plage. Tu peux aussi retourner voir Tane.
+- Face aux cabanes depuis la mer, Mila vend des planches à droite. À gauche, ta cabane permet de retrouver les planches achetées. Pour une mission qui impose un modèle ou une figure incompatible avec le longboard, une planche adaptée est mise à ta disposition jusqu’au paiement de la prime.
 
-| Étape | Spot | Billet | Missions |
-| --- | --- | ---: | ---: |
-| 1 | Quiberon | Départ | 4 |
-| 2 | Lacanau | 580 € | 3 |
-| 3 | La Torche | 760 € | 3 |
-| 4 | Tahiti | 960 € | 5 |
-| 5 | Nazaré | 1 150 € | 3 |
-| 6 | Pipeline, Hawaï | 1 350 € | 3 |
-| 7 | Cocoa Beach, Floride | 1 450 € | 3 |
-| 8 | Cape Hatteras, Caroline du Nord | 1 650 € | 3 |
-| 9 | Mundaka, Pays basque espagnol | 1 850 € | 3 |
+### Neuf spots, neuf photos
 
-Le départ se fait avec 50 € et la Corail. Chaque vague surfée pendant au moins deux secondes rapporte 40 € en plus des primes des 30 missions.
+Trois missions par spot ouvrent le billet suivant et ajoutent une photo à ton album. Le quatrième objectif est un **défi facultatif**. Il rapporte une étoile et une prime. Tu peux y revenir gratuitement après la suite du voyage. Le parcours principal compte **27 missions** et le carnet complet **36**.
 
-Dans le menu, Tane, le coach, sert de curseur : il marche jusqu’au panneau survolé ou choisi avec **← / →**, et **Entrée** valide. En **Surf libre**, choisir l’une des neuf planches plantées dans le sable : la plage du spot s’affiche derrière Tane. On y surfe sans billet. Rejoindre le sable à la rame ou à la nage pour passer automatiquement à pied, ou utiliser **B** ou le bouton **Plage** pour sortir immédiatement. Sur la plage, marcher avec **ZQSD** ou les flèches. Pour repartir, avancer dans l’eau ou appuyer sur **E** au bord pour rejoindre le pic. La progression du carnet reste réservée à l’aventure.
+| Étape | Spot | Billet | Missions du voyage | Défi ★ |
+| --- | --- | ---: | --- | --- |
+| 1 | Quiberon | Départ | Canard, premier départ, droite de 14 m | Nager 6 m en sprint et remonter sur la planche |
+| 2 | La Torche | 580 € | Carte et chenal, deux relances, 22 m en longboard | Poser un floater |
+| 3 | Lacanau | 760 € | Dérapage, off the lip, 360 glissé | Réussir un cutback |
+| 4 | Cocoa Beach | 960 € | Fish, floater sur une petite vague, combo ×2 validé | Relancer deux fois sur une ligne de 40 m |
+| 5 | Cape Hatteras | 1 150 € | Sortie du courant fort, aérien, grab en vol | Réceptionner une rotation ou un flip |
+| 6 | Tahiti | 1 350 € | Premier tube, grab du rail, contact avec la paroi | Sortir d’un tube de chaque côté |
+| 7 | Pipeline | 1 450 € | Canard profond, pompage en tube, figure de sortie | Terminer les trois figures de sortie |
+| 8 | Nazaré | 1 650 € | Gun sur 5 m, vitesse de 9 m/s, ligne de 30 m sur 6 m | Tenir sur Corail à partir de 7 m |
+| 9 | Mundaka | 1 850 € | Gauche de 35 m, tube de 3 s, grab puis paroi et sortie sur une même vague | Terminer un salto après 5 s sous la lèvre |
 
-| Planche | Prix | Vitesse | Rame | Virage | Accroche |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Corail | Incluse | 100 % | 100 % | 100 % | 100 % |
-| Lagune | 150 € | 94 % | 116 % | 89 % | 120 % |
-| Éclair | 320 € | 112 % | 95 % | 129 % | 91 % |
-| Alizé | 480 € | 127 % | 105 % | 98 % | 109 % |
+Le départ se fait avec 50 € et Corail. Les primes principales couvrent les billets. Chaque vague surfée pendant au moins deux secondes rapporte aussi 40 €. L’entrée au pic avec **E** prépare une vague adaptée aux épreuves de taille et de vitesse. L’entrée à la rame conserve la série en cours.
+
+Le compteur à l’écran suit ta tentative. Les objectifs sur une vague repartent de zéro au prochain départ. Les deux côtés à Tahiti et les trois sorties à Pipeline restent cochés entre les sessions. Le carnet garde tes photos dans le navigateur, avec les notes laissées par ton père.
+
+Les sauvegardes des anciennes versions conservent les billets, les planches et les étapes acquises. Tane règle une seule fois les missions en cours au prorata de leur ancienne prime. Sur un spot déjà validé, deux secondes de glisse permettent de remplir une case encore sans photo.
+
+[Voir le carnet](Apercus/Voyage-Carnet.jpg) · [Voir l’album](Apercus/Voyage-Album.jpg) · [Comparer les planches](Apercus/Planches.jpg)
+
+## Surf libre
+
+Dans le menu, Tane marche jusqu’au panneau survolé ou choisi avec **← / →**. Valide avec **Entrée** puis choisis l’une des neuf planches plantées dans le sable pour voir la plage derrière Tane. On y surfe sans billet. Rejoins le sable à la rame ou à la nage pour passer à pied, ou utilise **B** ou le bouton **Plage** pour sortir immédiatement. Sur la plage, marche avec **ZQSD** ou les flèches. Pour repartir, avance dans l’eau ou appuie sur **E** au bord pour rejoindre le pic. La progression du carnet reste réservée à l’aventure.
+
+## Choisir sa planche
+
+En **surf libre**, les quatre planches sont disponibles dès le départ. Appuie sur **B** au choix du spot ou sur le sable. Clique sur un modèle ou utilise **1 à 4**. Le jeu mémorise ce choix séparément de l’aventure. En **aventure**, achète chez Mila et change de planche dans ta cabane. Les achats existants sont conservés.
+
+| Touche | Planche | Famille | Prix en aventure | Vitesse | Rame | Virage | Accroche |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | Corail | Base | Incluse | 100 % | 100 % | 100 % | 100 % |
+| 2 | Lagune | Longboard | 150 € | 95 % | 113 % | 82 % | 120 % |
+| 3 | Éclair | Fish | 320 € | 112 % | 100 % | 122 % | 106 % |
+| 4 | Alizé | Gun | 480 € | 116 % | 106 % | 93 % | 116 % |
+
+- **Corail** pardonne les écarts dans les petites vagues. Au-dessus de 4 m, rapproche-toi du pic et pointe le nez vers la plage. La marge de placement et le temps pour te lever diminuent progressivement. À partir de 8 m, reste à moins de 8 m du pic sur le côté et lève-toi dans les 0,91 s après la poussée.
+- **Lagune** prend toutes les tailles si tu anticipes. Commence à ramer face à la plage quand la crête est encore à 8 m ou plus et garde ta rame pendant au moins une seconde. Pour passer la barre, emprunte un chenal. Le longboard permet les floaters, les virages, les tubes et les sorties **1** et **2**. Le canard, les aériens et le salto sont indisponibles.
+- **Éclair** accepte toutes les figures et toutes les tailles. Sur une face propre, garde de l’énergie pour sprinter avec **Maj + Z** juste avant le départ. Sur une vague de mousse, rame normalement avec **Z**. La poussée de la mousse donne au fish la vitesse qui lui manque.
+- **Alizé** facilite les départs tardifs ou en biais dans les grosses vagues. Il conserve son accroche sur les faces rapides. Dans le petit, lance-toi avec davantage de vitesse.
 
 ## Première session
 
@@ -71,7 +92,7 @@ La planche pointe vers le large. Depuis la plage, ouvre la carte avec **G** ou a
 | 1 / 2 / 3 | Sortir du tube avec un bras d’honneur, les bras en l’air ou un salto sur la planche |
 | T maintenu ou bouton Toucher la vague | Effleurer la paroi dans un tube |
 | F | Nager ou reprendre la planche |
-| B | Revenir à pied sur la plage du spot |
+| B | Revenir sur la plage depuis l’eau. En surf libre, choisir sa planche depuis le sable ou le menu des spots |
 | E au bord de l’eau | Rejoindre le pic |
 | Souris / molette | Regarder autour de soi sans cliquer, la caméra revient seule derrière toi / zoomer |
 | V / C | Regarder derrière / recentrer tout de suite |
@@ -91,7 +112,7 @@ Si tu traverses la zone où les vagues cassent, surveille la hauteur annoncée a
 
 Maintenir **Maj** avec **Z** fait sprinter à la rame ou à la nage. L’effort vide une jauge qui se recharge quand on relâche. Les vagues molles prennent la planche quand on arrive lancé, après une longue rame ou un sprint.
 
-Si tu te lèves un peu trop lentement et que « Départ lent » apparaît, appuie tout de suite sur **Ctrl** pour rattraper la vague. Si tu es trop loin de la crête ou qu’il te manque beaucoup de vitesse, la planche coule. Passé une seconde et demie après le départ, le nez pique. Sous l’eau, martèle **Espace** pour remonter avant de manquer d’air. En aventure, la noyade ramène sur la plage auprès de Tane, et le sauvetage coûte 10 €.
+Si « Départ lent » apparaît, appuie tout de suite sur **Ctrl** pour rattraper la vague. Le fish doit avoir pris assez de vitesse avant le take-off. Un départ trop tôt fait couler la planche. Si tu attends trop pour te lever, le nez pique. Selon la planche et la hauteur de la vague, tu disposes de 0,91 à 1,95 s après la poussée. Sous l’eau, martèle **Espace** pour remonter avant de manquer d’air. En aventure, la noyade ramène sur la plage auprès de Tane, et le sauvetage coûte 10 €.
 
 **Essayer un premier combo.** Prends de l’angle pour longer la face. Maintiens **X** environ une demi-seconde, puis relâche dans la zone verte. Appuie sur **Espace** pour faire un floater. Au sommet, utilise **Espace** dès que l’indication apparaît pour décoller directement. Si tu préfères redescendre, attends de retrouver la face puis appuie sur **Maj + Espace** pour faire un 360 glissé.
 
@@ -155,7 +176,7 @@ Tu peux pomper sous la lèvre avec **Ctrl**, y compris en gardant la main sur la
 
 La jauge mesure ta vitesse le long de la vague. Le trait blanc marque la vitesse à tenir selon la hauteur de la paroi et l’accroche de la planche. Avec assez de vitesse, tu peux passer les mains libres ou effleurer la paroi avec **T**. Si la jauge vire à l’orange, relâche le frein, pompe ou maintiens **Maj** pour saisir le rail. Le grab abaisse le seuil et stabilise ta ligne. Reprends de la vitesse avant de relâcher. Si tu restes trop lent, tu glisses sur la face ou tu tombes sous la lèvre. Dans les deux cas, le tube et sa figure de sortie sont annulés.
 
-Après une seconde sous la lèvre, choisis une figure avec **1** (bras d’honneur), **2** (bras en l’air) ou **3** (salto avec réception sur la planche). Elle démarre à la sortie si tu restes debout. Tu peux aussi choisir dans les 3,4 secondes qui suivent une sortie réussie, tant que tu es en glisse. Les trois boutons à l’écran fonctionnent au toucher.
+Après une seconde sous la lèvre, choisis une figure avec **1** (bras d’honneur), **2** (bras en l’air) ou **3** (salto avec réception sur la planche, sauf en longboard). Elle démarre à la sortie si tu restes debout. Tu peux aussi choisir dans les 3,4 secondes qui suivent une sortie réussie, tant que tu es en glisse. Les boutons à l’écran fonctionnent au toucher.
 
 À Lacanau, La Torche, Tahiti, Nazaré, Pipeline et Cape Hatteras, la deuxième vague de la série d’ouverture forme un tube. Passe la première vague en canard et attends au pic. À Mundaka, tu peux partir dès la première vague. Appuie sur **R** quand le message de demi-tour apparaît. Rame vers la plage, lève-toi avec **Espace**, tourne avec **Q** ou **D** environ une seconde puis relâche pour suivre la face. À Mundaka, choisis **Q** pour prendre la gauche. Dès que tu passes sous la lèvre, la caméra se place automatiquement derrière toi dans le tube et regarde vers la sortie. Garder **V** enfoncé ou faire glisser la souris la libère.
 
@@ -176,6 +197,7 @@ node physics.cjs
 ```
 
 - `detail.js` adapte le maillage du terrain et la densité des herbes à la distance. `pines.js` génère les pins maritimes de Nazaré à trois niveaux de détail. `node detail-test.cjs` vérifie les raccords du terrain et le masquage hors champ.
+- `node boards-test.cjs` compare les quatre familles de planches sur 81 hauteurs. Il contrôle la poussée de la mousse sur le fish, les départs tardifs ou excentrés, les restrictions du longboard et les missions concernées.
 - `node trick-test.cjs` vérifie les relances, les figures dans les deux sens, les transitions, les réceptions, les chutes et les points. `node rig-test.cjs` contrôle les articulations des deux surfeurs, les appuis et la prise de planche.
 - `rail-spray.js` anime les projections d’eau des virages, des décollages et des réceptions.
 - `node waves-test.cjs` vérifie les 81 hauteurs par famille à Nazaré et simule des départs et des sorties de tube à cinq hauteurs. Il contrôle aussi les séries à Quiberon, Tahiti et Pipeline.
@@ -200,7 +222,7 @@ node physics.cjs
 - `node rig-test.cjs` vérifie les poids, les transformations du squelette et la hauteur des chevilles en appui sur la planche dans 90 poses par modèle.
 - `menu.html` contient l’interface. `build.cjs` produit le fichier final.
 
-Les tests du navigateur ont besoin de Chrome. Ils écrivent des captures JPEG dans le dossier courant. Le test physique simule 40 séries différentes. Le test missions.cjs vérifie les 30 objectifs avec la simulation et les achats. Le parcours de career-test.cjs valide l’interface hors ligne avec un profil Chrome isolé et crédite ce profil en cours de test pour vérifier l’achat du billet. Tests effectués sous Windows.
+Les tests du navigateur ont besoin de Chrome. Ils écrivent des captures JPEG dans le dossier courant. Le test physique simule 40 séries différentes. Le test `missions.cjs` joue les 36 objectifs, vérifie les billets, les primes et la reprise des anciens profils. Le parcours de `career-test.cjs` joue Quiberon dans Chrome hors ligne, vérifie la photo après rechargement et achète le premier billet. Il ouvre ensuite les autres plages dans le profil de test pour vérifier l’accès aux cabanes. Tests effectués sous Windows.
 
 ## Bibliothèques et polices
 

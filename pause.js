@@ -32,16 +32,16 @@ const pick=(list,last)=>{
 const k=(...keys)=>keys.map(v=>`<kbd>${v}</kbd>`).join('')
 const sheets={
  sea:[
-  ['Ramer',[[k('Z'),'Ramer'],[k('Q','D'),'Orienter'],[k('Maj')+'+'+k('Z'),'Sprint'],[k('Espace'),'Canard'],[k('Espace')+' ×3','Plus de 4 m'],[k('R'),'Demi-tour']]],
+  ['Ramer',[[k('Z'),'Ramer'],[k('Q','D'),'Orienter'],[k('Maj')+'+'+k('Z'),'Sprint'],[k('Espace'),'Canard',true],[k('Espace')+' ×3','Plus de 4 m',true],[k('R'),'Demi-tour']]],
   ['Surfer',[[k('Espace'),'Se lever'],[k('Q','D'),'Tourner'],[k('Z','S'),'Engager · freiner'],[k('Ctrl'),'Pomper'],[k('Maj'),'Déraper']]],
-  ['Figures',[[k('Espace'),'Aérien · floater'],[k('E'),'Off the lip'],[k('Maj'),'Grab en l’air'],[k('S'),'Backflip'],[k('T'),'Toucher le tube']]],
+  ['Figures',[[k('Espace'),'Floater'],[k('Espace'),'Aérien',true],[k('E'),'Off the lip'],[k('Maj'),'Grab en l’air',true],[k('S'),'Backflip',true],[k('T'),'Toucher le tube']]],
   ['Divers',[[k('G'),'Carte des courants'],[k('B'),'Retour plage'],[k('F'),'Nager'],[k('C'),'Recentrer'],[k('V'),'Regarder derrière'],[k('H'),'Masquer les aides']]],
   ['Dans le tube',[[k('Maj'),'Tenir le rail à basse vitesse'],[k('T'),'Effleurer la paroi'],[k('Ctrl'),'Reprendre de la vitesse']]],
-  ['Sortie de tube',[[k('1'),'Bras d’honneur'],[k('2'),'Bras en l’air'],[k('3'),'Salto sur la planche']]]
+  ['Sortie de tube',[[k('1'),'Bras d’honneur'],[k('2'),'Bras en l’air'],[k('3'),'Salto sur la planche',true]]]
  ],
  foot:[
   ['À pied',[[k('Z','Q','S','D'),'Marcher'],[k('Maj'),'Courir'],[k('R'),'Demi-tour'],[k('E'),'Interagir · rejoindre le pic'],[k('G'),'Carte des courants']]],
-  ['Divers',[[k('M'),'Carnet'],[k('C'),'Recentrer'],[k('H'),'Masquer les aides'],[k('Souris'),'Regarder']]]
+  ['Divers',[[k('C'),'Recentrer'],[k('H'),'Masquer les aides'],[k('Souris'),'Regarder']]]
  ]
 }
 
@@ -147,8 +147,15 @@ export function pauseMenu({resume,shore,quit,sound,full,credits}){
  }
  function showKeys(on){
   sheet.hidden=!on
-  if(on)sheet.innerHTML=`<small>Commandes · ${ctx.walking?'à pied':'en mer'}</small>`+sheets[ctx.walking?'foot':'sea'].map(([title,rows])=>
-   `<div><h3>${title}</h3>${rows.map(([keys,what])=>`<p><span>${keys}</span>${what}</p>`).join('')}</div>`).join('')
+  if(on){
+   const long=ctx.board.type==='longboard'
+   const subtitle=ctx.walking?'À pied':ctx.board.family+' · '+ctx.board.name
+   sheet.innerHTML=`<small>Commandes · ${subtitle}</small>`+sheets[ctx.walking?'foot':'sea'].map(([title,rows])=>{
+    const commands=rows.filter(([, ,restricted])=>!long||!restricted)
+    if(ctx.walking&&title==='Divers')commands.unshift(ctx.campaign?[k('M'),'Carnet']:[k('B'),'Changer de planche'])
+    return `<div><h3>${title}</h3>${commands.map(([keys,what])=>`<p><span>${keys}</span>${what}</p>`).join('')}</div>`
+   }).join('')
+  }
  }
  sheet.onclick=()=>{showKeys(false);paint()}
  document.addEventListener('fullscreenchange',()=>{if(!root.hidden&&screen==='settings')paint()})

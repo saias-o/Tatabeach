@@ -3,10 +3,10 @@ import {Session,angle,section,curlAt,lineup,currentAt,channelX,exitMoves,paddleS
 import {peakX} from './spot-map.js'
 import {createBreak} from './break.js'
 import {OceanAudio} from './ambience.js'
-import {Career,spots,regions} from './career.js'
+import {Career,spots,regions,boards,coreCount} from './career.js'
 import {journal} from './journal.js'
 import {campAt,campZ,beachX,move,floorHeight,makeIsland} from './island.js'
-import {makeDeck,pedestrian,makePaddler} from './rider.js'
+import {makeDeck,pedestrian,makePaddler,boardOutline} from './rider.js'
 import * as T from 'three'
 import {uniforms,makeWorld,seaLevel,sun,clock,travel,rider,wind} from './ocean.js'
 import {makeSurfer} from './rider.js'
@@ -150,7 +150,7 @@ const rope=new T.Line(new T.BufferGeometry().setFromPoints(leashPts),new T.LineB
 rope.visible=false;rope.frustumCulled=false;scene.add(rope)
 function updateLeash(person,deck,cuff){
  const a=cuff?cuff.getWorldPosition(new V()):person.localToWorld(new V(.09,.195,.95))
- const b=deck.localToWorld(new V(.013,.083,.941))
+ const b=deck.localToWorld(deck.userData.plug.clone())
  const pos=rope.geometry.attributes.position
  for(let j=0;j<leashPts.length;j++){
   const k=j/(leashPts.length-1)
@@ -175,6 +175,7 @@ const finePointer=matchMedia('(pointer:fine)').matches
 const active=()=>mode==='ride'
 const visible=(id,on)=>$(id).hidden=!on
 const guide=`<div class="guide">
+<p><strong>Planches</strong> · En surf libre, appuie sur <b>B</b> au choix du spot ou sur le sable. En aventure, achète chez Mila et change de planche dans ta cabane. Corail demande un départ précis au-dessus de 4 m. Sur Lagune, rame tôt et passe par les chenaux. Ce longboard ne permet ni canard, ni aérien, ni salto. Avec le fish Éclair, sprinte avec <b>Maj + Z</b> sur une face lisse. Dans la mousse, rame normalement et profite de la poussée. Le gun Alizé tient mieux les grosses vagues.</p>
 <p><strong>Sortir de l’eau</strong> · Rejoins le sable à la rame ou à la nage, ou appuie sur <b>B</b> pour revenir directement sur la plage. En surf libre, tu peux aussi toucher <b>Plage</b>.</p>
 <p><strong>À pied</strong> · <b>ZQSD</b> ou flèches pour marcher, <b>Maj</b> pour courir, <b>R</b> pour faire demi-tour. Marche dans l’eau pour ramer ou appuie sur <b>E</b> au bord pour rejoindre le pic. En aventure, <b>E</b> permet aussi d’interagir et <b>M</b> ouvre le carnet.</p>
 <p><strong>Lire le spot</strong> · Appuie sur <b>E</b> devant le panneau sur la plage ou sur <b>G</b> pour consulter la carte. Le large est en haut. Cherche les bandes sombres sans écume pour passer la barre. Les flèches jaunes indiquent un courant qui peut t’emporter loin du pic. Rame en travers pour sortir du chenal.</p>
@@ -200,13 +201,55 @@ const guide=`<div class="guide">
 let storage
 try{storage=localStorage}catch{}
 const career=new Career(storage),islands=[],walkers=[],quiver=[],original=riders.map(r=>r.deck)
+const photos=[],photoKey=i=>'Tatabeach.photo.'+i
+function readPhoto(i){
+ if(photos[i]===undefined){
+  photos[i]=null
+  try{photos[i]=storage?.getItem(photoKey(i))||null}catch{}
+ }
+ return photos[i]
+}
+function captureRide(){
+ // Read the rendered frame before WebGL clears its back buffer. Store
+ // photos separately from the frequent, much smaller gameplay saves.
+ const card=document.createElement('canvas')
+ card.width=480;card.height=270
+ const w=Math.min(canvas.width,canvas.height*16/9),h=Math.min(canvas.height,canvas.width*9/16)
+ const ctx=card.getContext('2d')
+ if(!ctx||!w||!h)return
+ ctx.drawImage(canvas,(canvas.width-w)/2,(canvas.height-h)/2,w,h,0,0,480,270)
+ const i=career.spot
+ photos[i]=card.toDataURL('image/webp',.84)
+ try{storage.setItem(photoKey(i),photos[i])}catch{career.photoUnsaved=true}
+}
+let freeBoard=0,fromSpotMenu=false
+try{
+ const saved=Number(storage?.getItem('Tatabeach.freeBoard'))
+ if(boards[saved])freeBoard=saved
+}catch{}
+function displayFreeBoard(){
+ const b=boards[freeBoard]
+ $('freeBoardName').textContent=b.family+' · '+b.name
+ $('freeGear').style.setProperty('--tone',b.color)
+ $('freeGear').style.setProperty('--outline',boardOutline(b.type))
+}
+displayFreeBoard()
+$('beachGear').onclick=()=>book.show('free')
 const w={x:0,z:-51,h:0,vx:0,vz:0,turn:0,goal:0}
 const landRotation=new T.Quaternion()
 let huts=campAt(0),hutZ=campZ(0)
 let campaign=false,walking=false,beach,walker,stepsOnSand=0
 const book=journal(career,{
  onFoot:()=>walking,
+ photo:readPhoto,
+ freeIndex:()=>freeBoard,
+ selectFree(i){
+  freeBoard=i;displayFreeBoard()
+  try{storage?.setItem('Tatabeach.freeBoard',String(i))}catch{}
+  if(walking)equip()
+ },
  open(id){
+  fromSpotMenu=id==='free'&&mode==='menu'
   ui('story');audio.pause(true)
   if(id==='coach'||id==='rescue'){
    const npc=beach.locals[0]
@@ -220,22 +263,22 @@ const book=journal(career,{
    walker.root.visible=riders[chosen].deck.visible=beach.shadow.visible=true
   }
  },
- close(){ui('ride');audio.pause(false)},
+ close(){ui(fromSpotMenu?'menu':'ride');audio.pause(false)},
  land:()=>goAshore(),equip
 })
 function equip(){
- const i=career.data.equipped,r=riders[chosen]
+ const i=campaign?career.boardIndex:freeBoard,r=riders[chosen]
  if(!quiver[i]){
-  quiver[i]=makeDeck(career.board)
+  quiver[i]=makeDeck(boards[i])
   quiver[i].traverse(o=>o.layers.enable(1))
  }
  r.deck.removeFromParent()
  r.deck=quiver[i];scene.add(r.deck)
- s.board=career.board
+ s.board=boards[i]
  if(walking)landFrame(0)
 }
 function newSession(spot,keepSea=false){
- const n=new Session(Math.random()*4294967296>>>0,campaign?career.board:undefined,spot)
+ const n=new Session(Math.random()*4294967296>>>0,campaign?career.board:boards[freeBoard],spot)
  if(keepSea){n.carrySea(s);n.best=s.best}
  n.solid=islands[spot]?.solid;return n
 }
@@ -280,13 +323,14 @@ function goAshore(fromSea=false){
  visible('stamina',false);visible('breath',false)
  rope.visible=false;riders[chosen].board.visible=prone[chosen].person.visible=false
  ui('ride')
- if(campaign){equip();career.save()}
+ if(campaign){career.resetAttempt();equip();career.save()}
  else landFrame(0)
 }
 function surf(fast){
  walker.root.visible=beach.shadow.visible=false
  walking=false
  s=newSession(s.spot,!fast||!campaign);s.x=fast?0:w.x;s.z=fast?lineup:-42.65
+ if(campaign&&fast)s.prepareSet(career.openingSize)
  center();yaw=autoYaw=s.h;bank=0;eyeY=2.14;tubeView=0;tubeShot=null
  ui('ride');sessionFrame(0)
 }
@@ -302,6 +346,7 @@ function interact(){
 }
 function openMap(){
  if(!active())return
+ if(campaign)career.readMap()
  const player=walking?w:s
  beach.sign.read($('spotMap'),player)
  const info=walking?'Face au large, repère les bandes sombres.':
@@ -311,13 +356,15 @@ function openMap(){
 }
 function closeMap(){ui('ride');audio.pause(false)}
 $('mapKey').onclick=openMap;$('mapClose').onclick=closeMap
-function navigation(){
+function navigation(coming){
  visible('mapKey',walking||s.state==='paddle'||s.state==='swim')
  if($('mapKey').hidden)return
  const {x,z}=walking?w:s
  const arrow=(dx,dz)=>'↑↗→↘↓↙←↖'[(Math.round(angle(Math.atan2(dx,-dz)-yaw)*4/Math.PI)+8)%8]
  const flow=currentAt(s.spot,x,z),inLane=flow.channel>.55&&flow.vz>.5
- const dx=peakX(s.spot)-x,dz=lineup-z,range=Math.round(Math.hypot(dx,dz))
+ // At the lineup, point at the moving peak of this set, not just its bank.
+ const nearPeak=coming&&coming.d>0&&coming.d<30&&Math.abs(z-lineup)<15
+ const dx=(nearPeak?coming.w.center:peakX(s.spot))-x,dz=lineup-z,range=Math.round(Math.hypot(dx,dz))
  const toLane=channelX(flow.path,z)-x
  const strong=flow.vz>paddleSpeed
  $('mapKey').classList.toggle('danger',strong)
@@ -325,11 +372,12 @@ function navigation(){
  $('navLine').textContent=inLane&&z<lineup-6&&Math.cos(s.h)<0?
   'Encore '+Math.round(dz)+' m vers le large':inLane?arrow(dx,0)+' Sortir du courant':
   walking||z<lineup-14?arrow(toLane,0)+' Chenal à '+Math.round(Math.abs(toLane))+' m':
-  range<9?'Au pic':arrow(dx,dz)+' Pic à '+range+' m'
+  range<(nearPeak?6:9)?'Au pic':arrow(dx,dz)+' Pic à '+range+' m'
 }
 $('career').onclick=()=>{
  campaign=true;start();goAshore()
  if(!career.data.started)book.show('intro')
+ else if(career.transfer!=null){book.show('update');career.transfer=null}
 }
 $('continue').textContent=career.data.started?'Continuer':'Aventure'
 $('journal').onclick=()=>book.show('route')
@@ -421,17 +469,24 @@ function ui(state){
  // Keyup, lost pointer capture and window blur still end the input.
  if(state==='menu')keys.clear()
  mode=state;drag=null
+ $('hint').classList.remove('takeoff')
  if(state==='ride')grab();else release()
  visible('action',true);visible('reach',false);visible('combo',false);visible('pump',false);visible('pumpKey',false);visible('lipKey',false)
  document.body.classList.remove('riding')
  visible('story',state==='story');visible('talk',false)
  visible('mapSheet',state==='map');visible('exitKeys',false)
  visible('ashore',active()&&!campaign&&!walking)
+ visible('beachGear',active()&&!campaign&&walking)
  visible('journal',active()&&campaign&&helpOn)
  document.body.classList.toggle('onfoot',walking)
  document.body.classList.toggle('playing',active())
  document.body.classList.toggle('dressing',state==='closet')
- for(const id of ['hero','squad'])visible(id,state==='menu'||state==='help')
+ // Keep the spot selection underneath the board picker. Closing it must
+ // not restart Tane's entrance or move the player back to the first spot.
+ const picking=state==='story'&&fromSpotMenu
+ $('hero').inert=picking
+ visible('hero',picking||state==='menu'||state==='help')
+ visible('squad',state==='menu'||state==='help')
  visible('brand',state==='closet'||state==='menu'||state==='help')
  visible('closet',state==='closet');visible('pause',active())
  visible('hud',active()&&helpOn);visible('touch',active())
@@ -503,10 +558,11 @@ function menu(){
  sun.set(.189,.176,-1).normalize();key.color.set(0xffba79)
  if(campaign){
   career.save()
-  const r=riders[chosen];r.deck.removeFromParent();r.deck=original[chosen]
   campaign=false
   $('continue').textContent='Continuer'
  }
+ const current=riders[chosen]
+ current.deck.removeFromParent();current.deck=original[chosen]
  ui('menu')
  for(const p of prone)p.person.visible=false
  for(const r of riders){
@@ -549,17 +605,18 @@ function start(){
  const spot=campaign?career.spot:+destinations.value
  if(!campaign)visit(spot)
  s=newSession(spot)
+ equip()
  yaw=autoYaw=s.h;eyeY=2.14;bank=0;tubeView=0;tubeShot=null
  preview=0;headZoom=0;water.toggle(true);fx.particles.visible=false
  const r=riders[chosen]
- scene.add(r.deck);r.board.visible=false;prone[chosen].person.visible=true
+ r.board.visible=false;prone[chosen].person.visible=true
  sound(soundChoice!==false)
 }
 function pause(){
  if(active()){
   ui('pause');audio.pause(true)
   const spot=campaign?career.spot:s.spot
-  paused.open({walking,campaign,best:s.best,place:spots[spot]+' · '+(campaign?'Aventure':walking?'Plage':'Surf libre')})
+  paused.open({walking,campaign,board:s.board,best:s.best,place:spots[spot]+' · '+(campaign?'Aventure':walking?'Plage':'Surf libre')})
  }
  else if(mode==='pause'){ui('ride');audio.pause(false)}
 }
@@ -591,6 +648,7 @@ const press=k=>{
  if(k==='KeyG'){openMap();return}
  if(campaign&&k==='KeyM'){book.show('route');return}
  if(!walking&&k==='KeyB'){goAshore();return}
+ if(walking&&!campaign&&k==='KeyB'){book.show('free');return}
  if(walking&&(k==='KeyE'||k==='Space')){interact();return}
  if(walking&&k==='KeyR'){orbit+=Math.PI;w.goal=orbit;return}
  if(k==='KeyC'){center();if(walking){orbit=w.h;basePitch=pitch=.163}else autoYaw=s.h}
@@ -617,7 +675,9 @@ window.addEventListener('keydown',e=>{
   return
  }
  if(mode==='story'){
-  if(!e.repeat&&(k==='Escape'||k==='KeyM'))book.close()
+  e.stopImmediatePropagation()
+  if(!e.repeat&&/^(Digit|Numpad)[1-4]$/.test(k))book.pick(+k.at(-1)-1)
+  if(!e.repeat&&(k==='Escape'||k==='KeyM'||k==='KeyB'&&$('book').classList.contains('free')))book.close()
   return
  }
  if(mode==='closet'){
@@ -676,10 +736,12 @@ function cameraView(dt,h,diveY){
  const boom=distance+(s.standing?.4+.72*zoomSpeed+.43*pumpView-.37*s.impact:0)
  const len=boom*Math.cos(pitch)
  let height=targetHeight+boom*Math.sin(pitch)
- // Raise the eye when the approaching lip would hide the rider.
+ // Leave room above a rolling crest for the tail of the board as well
+ // as the rider. The extra clearance fades as the camera turns down the line.
+ const clearance=1.5*s.foam*Math.max(0,cs)*(1-s.depth)
  for(let i=1;i<=9;i++){
   const k=i/9
-  height=Math.max(height,targetHeight+(s.water(s.x-sn*len*k,s.z+cs*len*k)+.19+.45*k-targetHeight)/k)
+  height=Math.max(height,targetHeight+(s.water(s.x-sn*len*k,s.z+cs*len*k)+.19+(.45+clearance)*k-targetHeight)/k)
  }
  eyeY=lerp(eyeY,height,1-Math.exp(-dt*9))
  eyeY=Math.max(eyeY,height-.045)
@@ -786,7 +848,7 @@ function comboHud(){
   pace.style.setProperty('--threshold',(100*s.railLimit/13).toFixed(1)+'%')
  }else if(s.action||s.kick){
   title=s.action?(s.action.spin?'360 glissé':'Floater'):s.kickName
-  label=s.onLip?'Espace · Aérien':'En cours'
+  label=s.onLip&&s.canLaunch?'Espace · Aérien':'En cours'
  }else if(c){
   title=s.trick.name
   label=(s.trick.quality?s.trick.quality+'  ·  ':'')+'+'+format(s.trick.points)+' pts'
@@ -834,6 +896,7 @@ function surfInput(){
 }
 function sessionFrame(dt){
  const input=surfInput()
+ const wasDone=campaign&&career.done
  // Slow motion at the top of an aerial, and for an instant on a snap.
  if(tracking!==s){
   tracking=s;timeScale=1;punch=shake=airView=lastKick=zoomSpeed=0;lastTrick=null
@@ -963,16 +1026,21 @@ function sessionFrame(dt){
  $('reach').setAttribute('aria-pressed',String(!!input.touch&&!input.slide))
  visible('exitKeys',s.canCelebrate&&(helpOn||!finePointer))
  if(s.canCelebrate)exitMoves.forEach((move,i)=>{
+  $('exitKeys').children[i].hidden=!s.allowsExit(move)
   $('exitKeys').children[i].setAttribute('aria-pressed',String(s.queuedMove===move))
  })
  if(helpOn){
-  navigation()
+  const coming=s.local().coming
+  navigation(coming)
   const hint=s.celebration?'':s.hint(!finePointer)||(finePointer&&document.pointerLockElement!==canvas?'Clique dans la scène pour piloter la caméra à la souris':campaign?'B  ·  Retour à la plage     M  ·  Carnet':'')
   $('hint').textContent=hint;visible('hint',!!hint)
-  $('state').textContent=s.inTube?'Dans le tube':s.deep?'Canard profond':s.dive?'Canard':labels[s.state]
+  const remaining=s.popRemaining
+  $('hint').classList.toggle('takeoff',remaining>0)
+  if(remaining)$('hint').style.setProperty('--time',remaining.toFixed(3))
+  $('state').textContent=s.inTube?'Dans le tube':s.deep?'Canard profond':s.dive?'Canard':s.state==='paddle'&&s.board.family?s.board.family+' · '+s.board.name:labels[s.state]
   const direction=s.aerial?Math.atan2(s.vx,-s.vz):s.h
   $('dir').textContent=Math.cos(direction)>.58?'Vers la plage':Math.cos(direction)<-.58?'Vers le large':'Le long de la côte'
-  const peak=s.wave??s.local().coming?.w
+  const peak=s.wave??coming?.w
   const readout=$('waveInfo')
   readout.hidden=!peak||s.z>lineup+48
   if(!readout.hidden){
@@ -984,16 +1052,22 @@ function sessionFrame(dt){
  }
  const action=s.standing?(s.canLaunch?'Saut':s.trickZone==='face'?s.surfMove:''):
   s.state==='under'?'Remonter':s.state==='recover'?'':s.state==='glide'||s.canRecover(s.local().coming)?'Debout':
-  s.canExtend?s.tapPending?'Encore !':'×2 Profond':s.dive?'':'Plonger'
+  s.canExtend?s.tapPending?'Encore !':'×2 Profond':s.dive||!s.canDive?'':'Plonger'
  visible('action',!!action)
  $('action').textContent=action
  audio.update(s,yaw)
  if(resolution>.73||reflectionIndex++%2===0)mirror()
  renderer.render(scene,camera)
+ if(campaign){
+  const earned=!wasDone&&career.done&&career.stage===coreCount-1
+  // An older journal may already have the stamp but no picture.
+  const missing=career.stage>=coreCount&&!readPhoto(s.spot)&&s.state==='surf'&&s.t-s.start>=2
+  if(earned||missing)captureRide()
+ }
 }
-const home=homeMenu({scene,camera,floor:(x,z)=>floorHeight(x,z,menuSpot),onSpot:i=>menuBeach(i),
+const home=homeMenu({scene,camera,floor:(x,z)=>floorHeight(x,z,menuSpot),onSpot:i=>menuBeach(i),onBoards:()=>book.show('free'),
  // Only the voyage is erased: the chosen surfer stays. A reload rebuilds every screen from scratch.
- onErase:()=>{try{storage?.removeItem(career.key)}catch{}location.reload()}})
+ onErase:()=>{try{storage?.removeItem(career.key);spots.forEach((_,i)=>storage?.removeItem(photoKey(i)))}catch{}location.reload()}})
 menuBeach(homeSpot)
 let prev=0,frames=0,elapsed=0
 function frame(now){

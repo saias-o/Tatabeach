@@ -76,7 +76,7 @@ vec2 surface(vec2 p){
 // A foam puff: a lit ball with a frayed outline and darker pores.
 const puff=`
  uniform sampler2D tex;
- uniform float time,summer,brittany,mundaka,barrelCover;
+ uniform float time,summer,brittany,mundaka,barrelCover,takeoffView;
  uniform vec3 sun,player;
  varying float opacity,r,rad;
  varying vec3 light,centre,ground;
@@ -96,12 +96,14 @@ const puff=`
   vec3 at=centre+(right*p.x+up*p.y)*rad;
   // The translucent curtain should hide spray from distant breakers.
   if(mundaka>.5)alpha*=1.-barrelCover*smoothstep(18.,36.,distance(player,at));
-  // Keep the take-off visible through spray blowing across the camera.
-  if(mundaka>.5&&distance(cameraPosition,at)<10.){
+  // Fade only spray crossing the line of sight to the deck. Whitewater
+  // behind the rider and the breaking shoulders keep their full density.
+  float clearView=max(mundaka,takeoffView);
+  if(clearView>0.&&distance(cameraPosition,at)<10.){
    vec3 view=player+vec3(0.,.48,0.)-cameraPosition;
    vec3 delta=at-cameraPosition;
    float t=clamp(dot(view,delta)/max(.01,dot(view,view)),0.,1.);
-   alpha*=mix(.12,1.,smoothstep(.5,1.52,length(delta-t*view)));
+   alpha*=1.-clearView*mix(.88,.975,takeoffView)*(1.-smoothstep(.5,1.52,length(delta-t*view)));
   }
   float water=ground.x+dot(ground.yz,at.xz-centre.xz);
   float above=(at.y-water)*inversesqrt(1.+dot(ground.yz,ground.yz));
@@ -141,6 +143,7 @@ export function createBreak(scene,hero){
  uniforms.reaches={value:new T.Vector2()}
  uniforms.bends={value:new T.Vector2()}
  uniforms.crestFoam={value:1}
+ uniforms.takeoffView={value:0}
  const tube=buildBarrel(scene,functions)
  const updateSwash=createSwash(uniforms)
  // Fixed rows keep the final breaker resolved even from the offshore camera.
@@ -550,6 +553,9 @@ export function createBreak(scene,hero){
    uniforms.reaches.value.setComponent(i,lineup+reach)
   })
   uniforms.crestFoam.value=s.spot===3||s.spot===5?.26:1
+  uniforms.takeoffView.value=s.state==='glide'||s.state==='recover'?1:
+   s.state==='surf'?1-T.MathUtils.smoothstep(s.t-s.start,.5,1.35):
+   s.state==='paddle'?T.MathUtils.smoothstep(Math.cos(s.h),.1,.65):0
   sets.forEach((v,i)=>{const w=s.waves[i];if(w)v.set(w.z,w.center,w.phase+(w.soup?32*Math.PI:0),w.size);else v.set(0,0,0,0)})
   uniforms.finger.value.w=0;uniforms.barrelCover.value=s.cover
   let live=0

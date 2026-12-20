@@ -21,7 +21,7 @@ const quips=[
  'Mundaka, la gauche mythique. Après, pintxos !'
 ]
 const lines={
- adventure:['Neuf spots, trente missions. Moi je tiens le chrono.','L’aventure ! Je te suis… de loin.','Prends ta planche, je prends le goûter.'],
+ adventure:['Neuf spots, neuf photos. Moi je tiens l’appareil.','L’aventure ! Je te suis… de loin.','Prends ta planche, je prends le goûter.'],
  resume:['On reprend où on s’était arrêtés ?','T’as pas oublié ta planche, j’espère.'],
  free:['Pas de mission, pas de pression.','Surf libre ! Comme mes horaires.','Choisis ton spot, je garde la serviette.'],
  settings:['Touche pas trop aux réglages, hein.','Les réglages. Mon sujet préféré après le buffet.'],
@@ -211,7 +211,7 @@ export function showCredits(on){
 }
 const idleGags=['dance','spin','stretch','drum','wave','jump']
 
-export function homeMenu({scene,camera,floor,onSpot,onErase}){
+export function homeMenu({scene,camera,floor,onSpot,onErase,onBoards}){
  const hero=$('hero'),bubble=$('bubble'),hit=$('coach'),select=$('destination'),row=$('items'),fx=$('fx')
  document.querySelectorAll('#logo b').forEach((b,i)=>b.style.setProperty('--d',i))
  const stage=new T.Group();stage.visible=false;scene.add(stage)
@@ -229,7 +229,7 @@ export function homeMenu({scene,camera,floor,onSpot,onErase}){
  const started=()=>$('continue').textContent==='Continuer'
  const screens={
   main:()=>[
-   {id:'adventure',paint:'#ff632d',label:()=>started()?'Continuer':'Aventure',sub:()=>started()?'Reprendre le voyage':'9 spots · 30 missions'},
+   {id:'adventure',paint:'#ff632d',label:()=>started()?'Continuer':'Aventure',sub:()=>started()?'Reprendre le voyage':'9 spots · 36 missions'},
    {id:'free',paint:'#14b8a6',label:()=>'Surf libre',sub:()=>'Choisis ton spot'},
    {id:'settings',paint:'#f3d9a4',label:()=>'Paramètres',sub:()=>'Son · écran · surfeur'}
   ],
@@ -290,7 +290,6 @@ export function homeMenu({scene,camera,floor,onSpot,onErase}){
   const [size,wind,temp,period]=details[i]
   $('spotRegion').textContent=regions[i]
   $('spotName').textContent=spots[i]
-  $('spotQuip').textContent='« '+quips[i]+' »'
   ;[size.toLocaleString('fr')+' m',wind+' km/h',temp+' °C',period+' s'].forEach((v,k)=>$('spotStats').children[k].lastChild.textContent=v)
  }
  function choose(i,quiet){
@@ -328,6 +327,7 @@ export function homeMenu({scene,camera,floor,onSpot,onErase}){
   render('main',screen==='spots'?1:2);act('ok')
  }
  $('menuBack').onclick=back
+ $('freeGear').onclick=()=>{if(!busy){pending=null;onBoards()}}
  $('surfHere').onclick=()=>{if(!busy){pending=null;launch(()=>$('play').click())}}
  select.addEventListener('change',()=>{
   if(screen!=='spots')return
@@ -352,6 +352,8 @@ export function homeMenu({scene,camera,floor,onSpot,onErase}){
  window.addEventListener('keydown',e=>{
   if(!usable()||e.target===select||e.altKey||e.ctrlKey||e.metaKey||performance.now()-shown<80)return
   const k=e.code
+  if(screen==='spots'&&k==='KeyB'&&!e.repeat){$('freeGear').click();return}
+  if(e.target===$('freeGear')&&(k==='Enter'||k==='Space'))return
   mouse=pointer
   if(['ArrowLeft','KeyA','KeyQ','ArrowUp'].includes(k)){e.preventDefault();choose(sel>0?sel-1:items.length-1)}
   else if(['ArrowRight','KeyD','ArrowDown'].includes(k)){e.preventDefault();choose((sel+1)%items.length)}
